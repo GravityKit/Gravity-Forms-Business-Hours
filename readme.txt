@@ -79,6 +79,8 @@ add_filter( 'gravityforms_business_hours_show_closed_days', '__return_false' );`
 * Fixed: Day names could show the previous day (for example, "Sun" for Monday) when another plugin changed PHP's timezone.
 * Fixed: Emails no longer include "Open Now", which was only true when the email was sent.
 * Fixed: An empty field saved the text "null".
+* Fixed: With Gravity Forms' form theme, the remove icons showed as empty boxes and time labels such as "10:00 am" were cut off.
+* Improved: The remove link for each day has a label for screen readers.
 * Improved: Security of how the hours are saved and displayed.
 * Updated: Tested with WordPress 7.1 and Gravity Forms 3.2. Requires WordPress 6.5, PHP 7.4 and Gravity Forms 2.5 or newer.
 * Updated: Translations now come from [translate.wordpress.org](https://translate.wordpress.org/projects/wp-plugins/gravity-forms-business-hours/).
