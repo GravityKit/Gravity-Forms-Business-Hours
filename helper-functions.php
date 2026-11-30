@@ -153,15 +153,15 @@ function gf_business_hours_get_days() {
 	 */
 	$day_format = apply_filters( 'gravityforms_business_hours_day_format', 'D' );
 
-	$days = array(
-		'Monday' => date_i18n($day_format, strtotime('Monday this week')),
-		'Tuesday' => date_i18n($day_format, strtotime('Tuesday this week')),
-		'Wednesday' => date_i18n($day_format, strtotime('Wednesday this week')),
-		'Thursday' => date_i18n($day_format, strtotime('Thursday this week')),
-		'Friday' => date_i18n($day_format, strtotime('Friday this week')),
-		'Saturday' => date_i18n($day_format, strtotime('Saturday this week')),
-		'Sunday' => date_i18n($day_format, strtotime('Sunday this week')),
-	);
+	// A fixed week at noon UTC. date_i18n() formats it in UTC, so neither PHP's timezone (which some
+	// plugins change) nor the site's timezone can move a label onto the neighboring day.
+	$monday = gmmktime( 12, 0, 0, 1, 1, 2024 );
+
+	$days = array();
+
+	foreach ( array( 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday' ) as $offset => $day ) {
+		$days[ $day ] = date_i18n( $day_format, $monday + $offset * DAY_IN_SECONDS );
+	}
 
 	/**
 	 * Modify the day values. Don't change the keys!
