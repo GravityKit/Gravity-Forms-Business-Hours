@@ -7,6 +7,12 @@ package.json export-ignore
 readme.md export-ignore
 
 /.circleci export-ignore
+/tests export-ignore
+/vendor export-ignore
+composer.json export-ignore
+composer.lock export-ignore
+phpunit.xml.dist export-ignore
+.gkunit.env.sample export-ignore
 /.github export-ignore
 /bin export-ignore
 /.idea export-ignore
