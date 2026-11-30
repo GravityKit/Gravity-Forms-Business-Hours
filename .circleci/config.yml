@@ -6,55 +6,77 @@ anchors:
 
   default_job_config: &default_job_config
     working_directory: /home/circleci/plugin
+    resource_class: medium.gen3
     machine:
-      image: ubuntu-2004:202201-02
+      # medium.gen3 accepts only the moving `current` tag. A dated tag such as
+      # ubuntu-2604:2026.07.1 is rejected as "not a valid resource class".
+      image: ubuntu-2604:current
+
+commands:
+  setup_npmrc:
+    steps:
+      - run:
+          name: Create .npmrc
+          command: |
+            echo "//npm.pkg.github.com/:_authToken=${GH_AUTH_TOKEN}" >> ~/.npmrc
+            echo "@gravitykit:registry=https://npm.pkg.github.com" >> ~/.npmrc
+            echo "audit=false" >> ~/.npmrc
+            echo "fund=false" >> ~/.npmrc
+            echo "update-notifier=false" >> ~/.npmrc
 
 jobs:
+  # CircleCI's auto-cancel skips the default branch (develop), so this cancels a
+  # branch's older runs instead. The `|| echo` keeps the job green if npx cannot
+  # install gktools.
+  cancel_superseded_runs:
+    docker:
+      - image: cimg/node:22.12
+    resource_class: small
+    steps:
+      - checkout
+      - setup_npmrc
+      - run:
+          name: Cancel older runs on this branch
+          command: npx @gravitykit/gktools cancel-superseded || echo "cancel-superseded did not run; continuing."
+
+  # The plugin has no tests, so one job builds, releases and announces.
   build_package_release:
     <<: *default_job_config
     steps:
       - checkout
       - run:
-          name: Getting GV test/build tools
-          command: |
-            git clone git@github.com:gravityview/Tooling.git /home/circleci/tooling
-      - restore_cache:
-          key: node-dependencies-{{ checksum "package-lock.json" }}
+          name: Fetch tags
+          command: git fetch --tags
+      - setup_npmrc
       - run:
-          name: Installing build dependencies
-          command: |
-            /home/circleci/tooling/build-tools/build_tools.sh npm -o install
-      - save_cache:
-          key: node-dependencies-{{ checksum "package-lock.json" }}
-          paths:
-            - node_modules
+          # A Stable tag lagging the plugin header ships nothing to wp.org.
+          name: Verify release version consistency
+          command: npx @gravitykit/gktools verify
       - run:
-          name: Building and packaging
+          name: Configure git
           command: |
-            /home/circleci/tooling/build-tools/build_tools.sh grunt -o "less uglify wp_readme_to_markdown"
-            if [ "${CIRCLE_BRANCH}" != "main" ]; then
-              /home/circleci/tooling/build-tools/build_tools.sh package_build -o "gravity-forms-business-hours gravity-forms-business-hours.php --include-hash"
-            else
-              /home/circleci/tooling/build-tools/build_tools.sh grunt -o translate
-              [[ $(git diff languages/gravity-forms-business-hours.pot | grep +msgid) ]] && /home/circleci/tooling/build-tools/build_tools.sh tx -o "push -s"
-              /home/circleci/tooling/build-tools/build_tools.sh tx -o "pull -f -a --parallel --no-interactive"
-              /home/circleci/tooling/build-tools/build_tools.sh package_build -o "gravity-forms-business-hours gravity-forms-business-hours.php $([[ $(git log -n 1 | grep "\[skip release\]") ]] && echo --include-hash)"
-            fi
-            mkdir .release
-            cp gravity-forms-business-hours-*.zip .release
+            git config user.email "support@gravitykit.com"
+            git config user.name "GravityKit - CI"
+      # Runs the .gktools.json steps (npm install, grunt) and zips the tracked
+      # files with git archive.
       - run:
-          name: Creating a GitHub release
-          command: |
-            if [ "${CIRCLE_BRANCH}" == "main" ]; then
-              git config user.email "support@gravityview.co"
-              git config user.name "GravityView - CI"
-              /home/circleci/tooling/build-tools/build_tools.sh create_release -o "gravity-forms-business-hours.php $(ls gravity-forms-business-hours-*.zip)"
-            fi
+          name: Build and package
+          command: npx @gravitykit/gktools build
+      # Fail loudly if the build produced no zip, so an empty release cannot
+      # reach the release and announce steps.
       - run:
-          name: Notifying GravityView Release Manager
+          name: Collect build artifacts
           command: |
-            if ! [[ $(git log -n 1 | grep "\[skip notify\]") ]]; then
-              /home/circleci/tooling/build-tools/build_tools.sh announce_build -o "gravity-forms-business-hours.php $(ls gravity-forms-business-hours-*.zip) --with-circle"
+            mkdir -p .release
+            cp gravity-forms-business-hours-*.zip .release/
+      - run:
+          name: Create GitHub release
+          command: npx @gravitykit/gktools release
+      - run:
+          name: Announce build
+          command: |
+            if ! git log -1 --pretty=%B | grep -iq "\[skip notify\]"; then
+              npx @gravitykit/gktools announce
             fi
       - store_artifacts:
           path: .release
@@ -62,8 +84,12 @@ jobs:
 
 workflows:
   version: 2
-  test_and_package:
+  build_and_release:
     jobs:
+      - cancel_superseded_runs:
+          <<: *context
+          filters:
+            branches:
+              ignore: /^main(-beta)?$/
       - build_package_release:
           <<: *context
-

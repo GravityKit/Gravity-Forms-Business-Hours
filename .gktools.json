@@ -1,0 +1,10 @@
+{
+	"build": ["npm install", "grunt"],
+	"package": {
+		"prefix": "gravity-forms-business-hours"
+	},
+	"release": {
+		"branch": "main",
+		"mergeTo": "develop"
+	}
+}

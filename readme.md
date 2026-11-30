@@ -3,7 +3,7 @@
 **Requires at least:** 3.3  
 **Tested up to:** 5.1.1  
 **Stable tag:** trunk  
-**Contributors:** katzwebdesign,katzwebservices,gravityview  
+**Contributors:** [katzwebdesign](https://profiles.wordpress.org/katzwebdesign/), [katzwebservices](https://profiles.wordpress.org/katzwebservices/), [gravityview](https://profiles.wordpress.org/gravityview/)  
 **License:** GPL 3 or higher  
 **Donate link:** https://gravityview.co  
 
@@ -48,15 +48,9 @@ These filters are available for code writers to modify the output:
 
 ## Screenshots ##
 
-### 1. Business Hours in the Gravity Forms View Entry screen ###
-![Business Hours in the Gravity Forms View Entry screen](http://s.wordpress.org/extend/plugins/gravity-forms-business-hours-by-gravityview/screenshot-1.png)
-
-### 2. The Business Hours field ###
-![The Business Hours field](http://s.wordpress.org/extend/plugins/gravity-forms-business-hours-by-gravityview/screenshot-2.png)
-
-### 3. The Business Hours button in the Form Editor ###
-![The Business Hours button in the Form Editor](http://s.wordpress.org/extend/plugins/gravity-forms-business-hours-by-gravityview/screenshot-3.png)
-
+1. Business Hours in the Gravity Forms View Entry screen
+2. The Business Hours field
+3. The Business Hours button in the Form Editor
 
 ## Changelog ##
 
