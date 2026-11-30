@@ -52,6 +52,7 @@ class GFBusinessHours extends GFAddOn {
 
 		$strings = array(
 			'already_exists' => __('This combination already exists', 'gravity-forms-business-hours'),
+			'remove'         => __( 'Remove', 'gravity-forms-business-hours' ),
 		);
 
 		wp_localize_script('business_hours_app', 'GFBusinessHours', $strings);

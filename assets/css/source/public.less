@@ -34,19 +34,34 @@
 	}
 }
 
-.business_hours_add_form {
+// `.gform_wrapper` outranks the form theme's reset, which loads later with equal specificity.
+.business_hours_add_form,
+.gform_wrapper .business_hours_add_form {
 	margin-top: 10px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
 
-	.item_fromtime,
-	.item_totime {
-		width: 100px;
+	// Gravity Forms' form theme makes selects full width; size them to their options instead.
+	.gform_wrapper & select,
+	select {
+		width: auto;
+		min-width: 8em;
+		max-width: 100%;
 	}
+}
+
+// Gravity Forms' form theme sets a font on every element in the form, which hides the icons.
+.gform_wrapper .business_hours_item .dashicons,
+.gform_wrapper .business_hours_item .dashicons::before {
+	font-family: dashicons;
 }
 
 
 .business_hours_add_button {
 
-	margin-left: 5px;
+	margin-left: 0;
 
 	.dashicons {
 		color: #777;

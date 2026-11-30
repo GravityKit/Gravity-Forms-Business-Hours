@@ -92,6 +92,17 @@ class GF_Field_Business_Hours extends GF_Field {
 	}
 
 	/**
+	 * Icon for the field's button in the form editor.
+	 *
+	 * @since 2.2.0
+	 *
+	 * @return string
+	 */
+	public function get_form_editor_field_icon() {
+		return 'gform-icon--time';
+	}
+
+	/**
 	 * Generate the field input HTML
 	 *
 	 * @param array $form
@@ -107,7 +118,7 @@ class GF_Field_Business_Hours extends GF_Field {
 
 		// In the editor, just show the placeholder
 		if ( $is_form_editor || $is_ajax ) {
-			return "<div class='gf-html-container gf-business-hours-container'><span class='gf_blockheader'><i class='dashicons dashicons-clock'></i> " . __('Business Hours', 'gravity-forms-business-hours') . '</span><span>' . __('This is a content placeholder. Preview this form to view the Business Hours field.', 'gravity-forms-business-hours') . "</span></div>";
+			return "<div class='gf-html-container gf-business-hours-container'><span class='gf_blockheader'><i class='gform-icon gform-icon--time' aria-hidden='true'></i> " . __('Business Hours', 'gravity-forms-business-hours') . '</span><span>' . __('This is a content placeholder. Preview this form to view the Business Hours field.', 'gravity-forms-business-hours') . "</span></div>";
 		}
 
 		$return = '';
@@ -126,7 +137,8 @@ class GF_Field_Business_Hours extends GF_Field {
 				$list_string .= '<span>' . esc_html( $list_value['fromtimelabel'] ) . '</span>';
 				$list_string .= ' - ';
 				$list_string .= '<span>' . esc_html( $list_value['totimelabel'] ) . '</span>';
-				$list_string .= '<a href="#" class="business_hours_remove_button"><i class="dashicons dashicons-dismiss"></i></a>';
+				$remove_label = sprintf( '%s %s %s - %s', __( 'Remove', 'gravity-forms-business-hours' ), $list_value['daylabel'], $list_value['fromtimelabel'], $list_value['totimelabel'] );
+				$list_string .= '<a href="#" class="business_hours_remove_button" aria-label="' . esc_attr( $remove_label ) . '"><i class="dashicons dashicons-dismiss" aria-hidden="true"></i></a>';
 				$list_string .= '</div>';
 			}
 		}
