@@ -175,8 +175,17 @@
 			var field_id = $item.attr('rel');
 			var value = $item.find('input:first').val();
 
+			// Saved hours shown outside a form (a confirmation, a View) have no input to read.
+			if ( ! field_id || ! value ) {
+				return;
+			}
+
 			// Populate the list with the stored values
-			self.lists[ field_id ] = $.parseJSON( value );
+			try {
+				self.lists[ field_id ] = JSON.parse( value ) || [];
+			} catch ( e ) {
+				self.lists[ field_id ] = [];
+			}
 		});
 
 	};

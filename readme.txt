@@ -91,6 +91,7 @@ This release shows business hours in notifications, confirmations and exports, f
 * With Gravity Forms' form theme, the remove icons showed as empty boxes and time labels such as "10:00 am" were cut off.
 * "Open Now" did not appear when another plugin changed PHP's timezone, or after midnight for hours that close the next morning.
 * The entry screen, emails and GravityView listed days with hours before closed days, so Saturday could appear above Tuesday.
+* A JavaScript error appeared on pages that show saved business hours, such as the confirmation after submitting the form.
 
 #### 💻 Developer Updates
 * Added the `gravityforms_business_hours_show_closed_days` filter; return `false` to leave days with no hours out of entries, notifications, exports and GravityView.
