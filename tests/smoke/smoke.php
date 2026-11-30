@@ -62,9 +62,17 @@ $gf_bh_check( '1:00 am (next day)' === rgars( $saved, '1/totimelabel' ), 'after-
 
 $field = GFAPI::get_field( $form, 2 );
 
+// The CSV export gets readable text; feed add-ons (no $is_csv) keep the stored JSON.
+$gf_bh_csv = $field->get_value_export( $entry, '', false, true );
+
 $gf_bh_check(
-	0 === strpos( $field->get_value_export( $entry ), 'Mon: 9:00 am - 5:00 pm; Tue: 10:00 am - 1:00 am (next day); Wed: Closed' ),
-	'export text: ' . $field->get_value_export( $entry )
+	0 === strpos( $gf_bh_csv, 'Mon: 9:00 am - 5:00 pm; Tue: 10:00 am - 1:00 am (next day); Wed: Closed' ),
+	'CSV export text: ' . $gf_bh_csv
+);
+
+$gf_bh_check(
+	is_array( json_decode( $field->get_value_export( $entry ), true ) ),
+	'feed export keeps the stored value: ' . $field->get_value_export( $entry )
 );
 
 GFAPI::delete_form( $form_id );
