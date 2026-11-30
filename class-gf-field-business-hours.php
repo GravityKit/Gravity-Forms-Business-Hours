@@ -425,7 +425,9 @@ class GF_Field_Business_Hours extends GF_Field {
 	}
 
 	/**
-	 * Hours in entry exports, as "Mon: 9:00 am - 5:00 pm; Tue: …".
+	 * Hours in CSV entry exports, as "Mon: 9:00 am - 5:00 pm; Tue: …".
+	 *
+	 * Feed add-ons call this without `$is_csv` and receive the stored JSON, as before.
 	 *
 	 * @since 2.2.0
 	 *
@@ -434,6 +436,10 @@ class GF_Field_Business_Hours extends GF_Field {
 	public function get_value_export( $entry, $input_id = '', $use_text = false, $is_csv = false ) {
 
 		$input_id = $input_id ? $input_id : $this->id;
+
+		if ( ! $is_csv ) {
+			return parent::get_value_export( $entry, $input_id, $use_text, $is_csv );
+		}
 
 		return $this->get_text_value( rgar( $entry, $input_id ), '; ' );
 	}

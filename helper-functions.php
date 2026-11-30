@@ -73,11 +73,11 @@ function gf_business_hours_get_times( $with_after_midnight = false ) {
 
 		foreach ( $all_times as $key => $label ) {
 
-			$times[ '+' . $key ] = gf_business_hours_get_time_label( '+' . $key );
-
-			if ( $key >= '07:00' ) {
+			if ( $key > '07:00' ) {
 				break;
 			}
+
+			$times[ '+' . $key ] = gf_business_hours_get_time_label( '+' . $key );
 		}
 	}
 
@@ -95,7 +95,7 @@ function gf_business_hours_get_times( $with_after_midnight = false ) {
  * @return string
  */
 function gf_business_hours_normalize_time( $time, $default ) {
-	return ( is_string( $time ) && preg_match( '/^(?:[01]\d|2[0-3]):[0-5]\d$/', $time ) ) ? $time : $default;
+	return ( is_string( $time ) && preg_match( '/^(?:[01]\d|2[0-3]):[0-5]\d$/D', $time ) ) ? $time : $default;
 }
 
 /**
@@ -122,7 +122,8 @@ function gf_business_hours_get_time_label( $time ) {
 	 */
 	$value_format = apply_filters( 'gravityforms_business_hours_time_format', get_option( 'time_format' ) );
 
-	$label = DateTime::createFromFormat( '!H:i', $clock_time )->format( $value_format );
+	$date  = DateTime::createFromFormat( '!H:i', $clock_time );
+	$label = ( $date && is_string( $value_format ) && '' !== $value_format ) ? $date->format( $value_format ) : $clock_time;
 
 	if ( $is_next_day ) {
 		$label = sprintf( '%s (%s)', $label, __( 'next day', 'gravity-forms-business-hours' ) );
@@ -152,6 +153,10 @@ function gf_business_hours_sanitize_list( $list ) {
 	$days  = gf_business_hours_get_days();
 	$clean = array();
 
+	// The seven English day names are the stored keys; the filter only changes labels, so a day it
+	// removes keeps its hours under its own name instead of losing them on the next save.
+	$day_keys = array( 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday' );
+
 	foreach ( $list as $time_span ) {
 
 		if ( ! is_array( $time_span ) || ! isset( $time_span['day'], $time_span['fromtime'], $time_span['totime'] ) ) {
@@ -160,7 +165,7 @@ function gf_business_hours_sanitize_list( $list ) {
 
 		$day = $time_span['day'];
 
-		$is_known_day = is_string( $day ) && isset( $days[ $day ] );
+		$is_known_day = is_string( $day ) && in_array( $day, $day_keys, true );
 
 		$from_label = gf_business_hours_get_time_label( $time_span['fromtime'] );
 		$to_label   = gf_business_hours_get_time_label( $time_span['totime'] );
@@ -171,7 +176,7 @@ function gf_business_hours_sanitize_list( $list ) {
 
 		$clean[] = array(
 			'day'           => $day,
-			'daylabel'      => $days[ $day ],
+			'daylabel'      => isset( $days[ $day ] ) ? $days[ $day ] : $day,
 			'fromtime'      => $time_span['fromtime'],
 			'fromtimelabel' => $from_label,
 			'totime'        => $time_span['totime'],
@@ -216,14 +221,26 @@ function gf_business_hours_show_closed_days( $field = null ) {
  */
 function gf_business_hours_get_text_lines( $list, $field = null ) {
 
-	$lines = array();
+	$closed_days = gf_business_hours_get_closed_days( $list, $field );
+	$lines       = array();
 
-	foreach ( $list as $time_span ) {
-		$lines[] = sprintf( '%s: %s - %s', $time_span['daylabel'], $time_span['fromtimelabel'], $time_span['totimelabel'] );
+	// Week order: each day's hours, or "Closed" in the day's own place.
+	foreach ( array_keys( gf_business_hours_get_days() ) as $day ) {
+
+		foreach ( wp_list_filter( $list, array( 'day' => $day ) ) as $time_span ) {
+			$lines[] = sprintf( '%s: %s - %s', $time_span['daylabel'], $time_span['fromtimelabel'], $time_span['totimelabel'] );
+		}
+
+		if ( isset( $closed_days[ $day ] ) ) {
+			$lines[] = sprintf( '%s: %s', $closed_days[ $day ], __( 'Closed', 'gravity-forms-business-hours' ) );
+		}
 	}
 
-	foreach ( gf_business_hours_get_closed_days( $list, $field ) as $day_label ) {
-		$lines[] = sprintf( '%s: %s', $day_label, __( 'Closed', 'gravity-forms-business-hours' ) );
+	// Hours saved for a day the gravityforms_business_hours_days filter removed.
+	foreach ( $list as $time_span ) {
+		if ( ! array_key_exists( $time_span['day'], gf_business_hours_get_days() ) ) {
+			$lines[] = sprintf( '%s: %s - %s', $time_span['daylabel'], $time_span['fromtimelabel'], $time_span['totimelabel'] );
+		}
 	}
 
 	return $lines;

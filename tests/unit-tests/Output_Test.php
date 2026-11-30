@@ -29,7 +29,7 @@ class Output_Test extends WP_UnitTestCase {
 	public function test_empty_values_print_nothing() {
 		foreach ( array( '', 'null', '"null"', '[]', null ) as $empty ) {
 			$this->assertSame( '', $this->field->get_value_entry_detail( $empty ), var_export( $empty, true ) );
-			$this->assertSame( '', $this->field->get_value_export( array( '3' => $empty ) ) );
+			$this->assertSame( '', $this->field->get_value_export( array( '3' => $empty ), '', false, true ) );
 		}
 
 		$this->assertSame( '', $this->field->get_value_save_entry( 'null', array(), 'input_3', 0, array() ) );
@@ -54,8 +54,39 @@ class Output_Test extends WP_UnitTestCase {
 	public function test_export_is_readable_text() {
 		$this->assertSame(
 			'Mon: 9:00 am - 5:00 pm; Tue: 10:00 am - 1:00 am (next day); Wed: Closed; Thu: Closed; Fri: Closed; Sat: Closed; Sun: Closed',
-			$this->field->get_value_export( array( '3' => $this->value ) )
+			$this->field->get_value_export( array( '3' => $this->value ), '', false, true )
 		);
+	}
+
+	public function test_feed_add_ons_still_receive_the_stored_value() {
+		// GFAddOn::get_field_value() calls get_value_export() without $is_csv.
+		$this->assertSame( $this->value, $this->field->get_value_export( array( '3' => $this->value ), '3' ) );
+	}
+
+	public function test_text_lists_days_in_week_order() {
+		$saturday = wp_json_encode( array( array( 'day' => 'Saturday', 'fromtime' => '09:00', 'totime' => '12:00' ) ) );
+
+		$this->assertSame(
+			'Mon: Closed; Tue: Closed; Wed: Closed; Thu: Closed; Fri: Closed; Sat: 9:00 am - 12:00 pm; Sun: Closed',
+			$this->field->get_value_export( array( '3' => $saturday ), '', false, true )
+		);
+	}
+
+	public function test_hours_survive_a_day_removed_by_the_days_filter() {
+		add_filter(
+			'gravityforms_business_hours_days',
+			static function ( $days ) {
+				unset( $days['Saturday'], $days['Sunday'] );
+
+				return $days;
+			}
+		);
+
+		$saturday = wp_json_encode( array( array( 'day' => 'Saturday', 'fromtime' => '09:00', 'totime' => '12:00' ) ) );
+		$saved    = $this->field->get_value_save_entry( $saturday, array(), 'input_3', 0, array() );
+
+		$this->assertSame( 'Saturday', json_decode( $saved, true )[0]['day'] );
+		$this->assertStringContainsString( 'Saturday: 9:00 am - 12:00 pm', $this->field->get_value_export( array( '3' => $saved ), '', false, true ) );
 	}
 
 	public function test_merge_tag_html_and_text() {
@@ -94,7 +125,7 @@ class Output_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'business-hours-open', $html );
 		$this->assertSame(
 			'Mon: 9:00 am - 5:00 pm; Tue: 10:00 am - 1:00 am (next day)',
-			$this->field->get_value_export( array( '3' => $this->value ) )
+			$this->field->get_value_export( array( '3' => $this->value ), '', false, true )
 		);
 	}
 

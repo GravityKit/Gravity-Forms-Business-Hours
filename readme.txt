@@ -94,6 +94,7 @@ This release shows business hours in notifications, confirmations and exports, f
 * Added the `gravityforms_business_hours_show_closed_days` filter; return `false` to leave days with no hours out of entries, notifications, exports and GravityView.
 * Added the `gravityforms_business_hours_first_time` and `gravityforms_business_hours_last_time` filters to limit the time dropdowns to a range, in `H:i` format.
 * Added the `gravityforms_business_hours_next_day_times` filter; return `false` to hide closing times after midnight.
+* Values from the `gravityforms_business_hours_days` and `gravityforms_business_hours_time_format` filters are shown as plain text, so HTML in them appears as typed.
 
 = 2.1.3 on April 23, 2019 =
 

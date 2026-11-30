@@ -64,6 +64,12 @@ class Escaping_Test extends WP_UnitTestCase {
 		$this->assertSame( '1:00 am (next day)', $list[0]['totimelabel'] );
 	}
 
+	public function test_a_time_with_a_trailing_newline_is_dropped_without_an_error() {
+		$list = gf_business_hours_get_list_from_value( wp_json_encode( array( array( 'day' => 'Monday', 'fromtime' => "09:00\n", 'totime' => '17:00' ) ) ) );
+
+		$this->assertNull( $list );
+	}
+
 	public function test_saved_value_holds_only_clean_spans() {
 		$field = new GF_Field_Business_Hours( array( 'id' => 1 ) );
 
