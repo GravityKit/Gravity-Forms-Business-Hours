@@ -267,6 +267,9 @@ class GF_Field_Business_Hours extends GF_Field {
 			 */
 			$content = '<div class="business_hours_list_item" itemscope itemtype="https://schema.org/LocalBusiness">';
 
+			// HTML for each day, keyed by full English day name, so the output follows the week.
+			$items = array();
+
 			foreach ($list as $time_span) {
 
 				/**
@@ -306,13 +309,11 @@ class GF_Field_Business_Hours extends GF_Field {
 				// Replace the keys ({{placeholders}}) with the data values
 				$item_output = str_replace( array_keys( $replacements ), array_values( $replacements), $output_template );
 
-				// Add to output
-				$content .= $item_output;
-
+				$items[ $time_span['day'] ][] = $item_output;
 			}
 
 			// List the days with no hours as closed
-			foreach ( gf_business_hours_get_closed_days( $list, $this ) as $day_label ) {
+			foreach ( gf_business_hours_get_closed_days( $list, $this ) as $closed_day => $day_label ) {
 
 				$output_template = '
 					<div class="business-hours business-hours-closed">
@@ -335,8 +336,14 @@ class GF_Field_Business_Hours extends GF_Field {
 				// Replace the keys ({{placeholders}}) with the data values
 				$item_output = str_replace( array_keys( $replacements ), array_values( $replacements), $output_template );
 
-				// Add to output
-				$content .= $item_output;
+				$items[ $closed_day ][] = $item_output;
+			}
+
+			// Week order first, then hours saved for a day the gravityforms_business_hours_days filter removed.
+			$week_order = array_fill_keys( array( 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday' ), array() );
+
+			foreach ( array_merge( $week_order, $items ) as $day_items ) {
+				$content .= implode( '', $day_items );
 			}
 
 			$content .= "</div>";

@@ -72,6 +72,19 @@ class Output_Test extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_html_lists_days_in_week_order() {
+		$value = wp_json_encode(
+			array(
+				array( 'day' => 'Monday', 'fromtime' => '09:00', 'totime' => '17:00' ),
+				array( 'day' => 'Saturday', 'fromtime' => '10:00', 'totime' => '14:00' ),
+			)
+		);
+
+		$text = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( $this->field->get_value_entry_detail( $value ) ) ) );
+
+		$this->assertSame( 'Mon 9:00 am - 5:00 pm Tue Closed Wed Closed Thu Closed Fri Closed Sat 10:00 am - 2:00 pm Sun Closed', $text );
+	}
+
 	public function test_hours_survive_a_day_removed_by_the_days_filter() {
 		add_filter(
 			'gravityforms_business_hours_days',

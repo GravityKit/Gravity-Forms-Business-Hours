@@ -89,11 +89,14 @@ This release shows business hours in notifications, confirmations and exports, f
 * An empty Business Hours field saved the text "null", which appeared in exports.
 * Day names in the day dropdown could show the previous day, such as "Sun" for Monday, when another plugin changed PHP's timezone.
 * With Gravity Forms' form theme, the remove icons showed as empty boxes and time labels such as "10:00 am" were cut off.
+* "Open Now" did not appear when another plugin changed PHP's timezone, or after midnight for hours that close the next morning.
+* The entry screen, emails and GravityView listed days with hours before closed days, so Saturday could appear above Tuesday.
 
 #### 💻 Developer Updates
 * Added the `gravityforms_business_hours_show_closed_days` filter; return `false` to leave days with no hours out of entries, notifications, exports and GravityView.
 * Added the `gravityforms_business_hours_first_time` and `gravityforms_business_hours_last_time` filters to limit the time dropdowns to a range, in `H:i` format.
 * Added the `gravityforms_business_hours_next_day_times` filter; return `false` to hide closing times after midnight.
+* `gf_business_hours_is_open_now()` takes an optional `$now` argument (a `DateTimeInterface`) to check a moment other than now.
 * Values from the `gravityforms_business_hours_days` and `gravityforms_business_hours_time_format` filters are shown as plain text, so HTML in them appears as typed.
 
 = 2.1.3 on April 23, 2019 =

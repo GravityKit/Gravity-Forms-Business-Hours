@@ -370,29 +370,48 @@ function gf_business_hours_get_days() {
 /**
  * Is the business open now for the passed time span?
  *
+ * Uses the site's timezone (Settings > General), whatever PHP's own timezone is set to. A span that
+ * closes after midnight also counts as open on the next morning.
+ *
  * @since 2.0
+ * @since 2.2.0 Added `$now`; uses the site timezone and handles spans that end after midnight.
  *
- * @param  array  $time_span Time span with `day` `fromtime` and `totime`
+ * @param array                   $time_span Time span with `day`, `fromtime` and `totime`.
+ * @param DateTimeInterface|null  $now       The moment to check. Default: now.
  *
- * @return boolean            True: open; False: not open
+ * @return bool True: open; False: not open.
  */
-function gf_business_hours_is_open_now( $time_span ) {
+function gf_business_hours_is_open_now( $time_span, $now = null ) {
 
-	// Blog timestamp
-	$current_time = current_time( 'timestamp' );
+	$day_index = array_search( rgar( $time_span, 'day' ), array( 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday' ), true );
+	$from_time = gf_business_hours_normalize_time( rgar( $time_span, 'fromtime' ), '' );
+	$to_raw    = (string) rgar( $time_span, 'totime' );
+	$ends_next = 0 === strpos( $to_raw, '+' );
+	$to_time   = gf_business_hours_normalize_time( $ends_next ? substr( $to_raw, 1 ) : $to_raw, '' );
 
-	$from_time = gf_business_hours_get_timestamp_from_time_span( $time_span, 'from' );
-	$to_time = gf_business_hours_get_timestamp_from_time_span( $time_span, 'to' );
-
-	if( $current_time < $from_time ) {
+	if ( false === $day_index || '' === $from_time || '' === $to_time ) {
 		return false;
 	}
 
-	if( $current_time > $to_time ) {
-		return false;
+	$timezone = wp_timezone();
+	$now      = $now instanceof DateTimeInterface ? DateTimeImmutable::createFromFormat( 'U', (string) $now->getTimestamp() )->setTimezone( $timezone ) : new DateTimeImmutable( 'now', $timezone );
+	$monday   = $now->setISODate( (int) $now->format( 'o' ), (int) $now->format( 'W' ), 1 );
+
+	// Check this week's span and last week's, so Sunday night's hours still count early on Monday.
+	foreach ( array( 0, -7 ) as $week_offset ) {
+
+		$date  = $monday->modify( ( $day_index + $week_offset ) . ' days' );
+		$opens = $date->modify( $from_time );
+		$close = $date->modify( ( $ends_next ? '+1 day ' : '' ) . $to_time );
+
+		$is_open = $now >= $opens && $now < $close;
+
+		if ( $is_open ) {
+			return true;
+		}
 	}
 
-	return true;
+	return false;
 }
 
 /**
