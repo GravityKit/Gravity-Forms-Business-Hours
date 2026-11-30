@@ -49,6 +49,9 @@ jobs:
           name: Install the PHPUnit polyfills
           command: npx @gravitykit/gktools composer install
       - run:
+          name: Download the WordPress test suite, Gravity Forms and PHPUnit
+          command: npx @gravitykit/phpunit prepare
+      - run:
           name: Run unit tests
           command: npx @gravitykit/phpunit test --parallel
 
