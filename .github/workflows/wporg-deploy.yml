@@ -1,0 +1,85 @@
+name: Deploy to WordPress.org
+
+# `gktools release` on main publishes a GitHub release (tag vX.Y.Z), which runs
+# this. It pushes the plugin to SVN `trunk/` and `tags/X.Y.Z/`, and
+# `.wordpress-org/` to SVN `assets/`. To redeploy an existing tag, run it by
+# hand from the Actions tab.
+#
+# Secrets: SVN_USERNAME and SVN_PASSWORD, for a WordPress.org account with
+# commit access to gravity-forms-business-hours.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to deploy (for example v2.1.4). Must already exist.'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# A tag event can arrive twice; two runs committing the same SVN tag conflict.
+concurrency:
+  group: wporg-deploy-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Push to WordPress.org
+    runs-on: ubuntu-latest
+    environment:
+      name: wordpress-org
+      url: https://wordpress.org/plugins/gravity-forms-business-hours/
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Read and check the version
+        id: version
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          header=$(sed -n 's/^[ *]*Version:[[:space:]]*//p' gravity-forms-business-hours.php | head -1 | tr -d '\r')
+          stable=$(sed -n 's/^Stable tag:[[:space:]]*//p' readme.txt | head -1 | tr -d '\r')
+          if [ "$header" != "$version" ]; then
+            echo "::error::Tag ${TAG} does not match the plugin header Version: ${header}."
+            exit 1
+          fi
+          if [ "$stable" != "trunk" ] && [ "$stable" != "$version" ]; then
+            echo "::error::readme.txt Stable tag is ${stable}, so WordPress.org would keep serving it instead of ${version}."
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Verify the package
+        run: bash bin/verify-dist.sh
+
+      # Publishing is one-way: if SVN already has this version, skip the deploy.
+      - name: Skip if this version is already published
+        id: published
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if svn ls "https://plugins.svn.wordpress.org/gravity-forms-business-hours/tags/${VERSION}/" >/dev/null 2>&1; then
+            echo "already=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::${VERSION} is already at tags/${VERSION}; skipping the deploy."
+          else
+            echo "already=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # No .distignore, so the action packages `git archive` and .gitattributes
+      # decides what ships: the same files as the gktools zip.
+      - name: WordPress.org plugin deploy
+        if: steps.published.outputs.already != 'true'
+        uses: 10up/action-wordpress-plugin-deploy@stable
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: gravity-forms-business-hours
+          VERSION: ${{ steps.version.outputs.version }}

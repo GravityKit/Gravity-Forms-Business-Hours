@@ -7,6 +7,8 @@ package.json export-ignore
 readme.md export-ignore
 
 /.circleci export-ignore
+/.github export-ignore
+/bin export-ignore
 /.idea export-ignore
 /assets/css/source export-ignore
 /.wordpress-org export-ignore
