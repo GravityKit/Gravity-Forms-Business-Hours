@@ -17,10 +17,9 @@ required=(
 	assets/css/public.css
 	assets/js/public.js
 	assets/js/public.min.js
-	languages/gravity-forms-business-hours.mo
 )
 
-forbidden_pattern='^(\.circleci|\.github|\.wordpress-org|\.gktools\.json|bin/|node_modules|assets/css/source|Gruntfile\.js|package(-lock)?\.json|readme\.md|.*\.po$|.*\.pot$)'
+forbidden_pattern='^(\.circleci|\.github|\.wordpress-org|\.gktools\.json|\.gkunit|bin/|tests/|vendor/|node_modules|assets/css/source|Gruntfile\.js|package(-lock)?\.json|composer\.(json|lock)|phpunit\.xml|readme\.md|languages/|.*\.po$|.*\.pot$)'
 
 status=0
 

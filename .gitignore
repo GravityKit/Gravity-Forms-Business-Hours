@@ -7,3 +7,7 @@ node_modules/*
 node_modules/
 .release/
 *.zip
+vendor/
+.gkunit.env
+.phpunit.result.cache
+.tmp/

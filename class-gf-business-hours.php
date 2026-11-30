@@ -2,12 +2,12 @@
 
 class GFBusinessHours extends GFAddOn {
 
-	protected $_version = "2.1";
-	protected $_min_gravityforms_version = "2.0";
+	protected $_version = "2.2.0";
+	protected $_min_gravityforms_version = "2.5";
 	protected $_slug = 'gravity-forms-business-hours';
 	protected $_path = 'gravity-forms-business-hours/gravity-forms-business-hours.php';
 	protected $_full_path = __FILE__;
-	protected $_title = 'Gravity Forms Business Hours by GravityView';
+	protected $_title = 'Gravity Forms Business Hours by GravityKit';
 	protected $_short_title = 'Business Hours';
 
 	/**
@@ -52,6 +52,7 @@ class GFBusinessHours extends GFAddOn {
 
 		$strings = array(
 			'already_exists' => __('This combination already exists', 'gravity-forms-business-hours'),
+			'remove'         => __( 'Remove', 'gravity-forms-business-hours' ),
 		);
 
 		wp_localize_script('business_hours_app', 'GFBusinessHours', $strings);

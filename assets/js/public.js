@@ -175,8 +175,17 @@
 			var field_id = $item.attr('rel');
 			var value = $item.find('input:first').val();
 
+			// Saved hours shown outside a form (a confirmation, a View) have no input to read.
+			if ( ! field_id || ! value ) {
+				return;
+			}
+
 			// Populate the list with the stored values
-			self.lists[ field_id ] = $.parseJSON( value );
+			try {
+				self.lists[ field_id ] = JSON.parse( value ) || [];
+			} catch ( e ) {
+				self.lists[ field_id ] = [];
+			}
 		});
 
 	};
@@ -193,15 +202,15 @@
 		// Clear it out
 		$container.empty();
 
-		// Build array of content
-		var items = [];
+		// .text() and .attr() escape the labels.
+		$.each( self.business_hours_list, function( i, item ) {
+			var remove_label = GFBusinessHours.remove + ' ' + item.daylabel + ' ' + item.fromtimelabel + ' - ' + item.totimelabel;
 
-		for (var i in self.business_hours_list) {
-			items.push('<div class="business_hours_list_item"><strong>' + self.business_hours_list[i].daylabel + '</strong>  <span>' + self.business_hours_list[i].fromtimelabel + '</span> - <span>' + self.business_hours_list[i].totimelabel + '</span><a href="#" class="business_hours_remove_button"><i class="dashicons dashicons-dismiss"></i></a></div>');
-		}
-
-		// Then append it to the list
-		$container.append( items.join('') );
+			$( '<div class="business_hours_list_item"></div>' )
+				.append( $( '<strong></strong>' ).text( item.daylabel ), '  ', $( '<span></span>' ).text( item.fromtimelabel ), ' - ', $( '<span></span>' ).text( item.totimelabel ) )
+				.append( $( '<a href="#" class="business_hours_remove_button"><i class="dashicons dashicons-dismiss" aria-hidden="true"></i></a>' ).attr( 'aria-label', remove_label ) )
+				.appendTo( $container );
+		} );
 
 	};
 

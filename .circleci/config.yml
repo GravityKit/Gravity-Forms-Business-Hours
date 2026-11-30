@@ -39,7 +39,42 @@ jobs:
           name: Cancel older runs on this branch
           command: npx @gravitykit/gktools cancel-superseded || echo "cancel-superseded did not run; continuing."
 
-  # The plugin has no tests, so one job builds, releases and announces.
+  # PHPUnit on the PHP versions in .gkunit.matrix.yml, against the latest Gravity Forms.
+  unit_tests:
+    <<: *default_job_config
+    steps:
+      - checkout
+      - setup_npmrc
+      - run:
+          name: Install the PHPUnit polyfills
+          command: npx @gravitykit/gktools composer install
+      - run:
+          name: Download the WordPress test suite, Gravity Forms and PHPUnit
+          command: npx @gravitykit/phpunit prepare
+      - run:
+          name: Run unit tests
+          command: npx @gravitykit/phpunit test --parallel
+
+  # Boots WordPress with the latest Gravity Forms, activates the plugin, adds the field to a form and
+  # submits an entry (bin/smoke.sh, tests/smoke/smoke.php).
+  smoke_test:
+    <<: *default_job_config
+    steps:
+      - checkout
+      - setup_npmrc
+      - run:
+          name: Download the latest Gravity Forms
+          command: |
+            npx @gravitykit/gktools gh release download -R gravityforms/gravityforms --clobber --pattern "*.zip" --dir .tmp
+            unzip -q .tmp/gravityforms*.zip -d .tmp
+      - run:
+          name: Install npm dependencies
+          command: npm ci
+      - run:
+          name: Smoke test
+          command: npm run smoke
+
+  # Builds, then releases on main and announces every build. Runs only after the tests pass.
   build_package_release:
     <<: *default_job_config
     steps:
@@ -91,5 +126,12 @@ workflows:
           filters:
             branches:
               ignore: /^main(-beta)?$/
+      - unit_tests:
+          <<: *context
+      - smoke_test:
+          <<: *context
       - build_package_release:
           <<: *context
+          requires:
+            - unit_tests
+            - smoke_test

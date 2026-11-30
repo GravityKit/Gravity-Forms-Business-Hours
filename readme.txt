@@ -1,17 +1,18 @@
-=== Gravity Forms Business Hours by GravityView ===
-Tags: gravityview,gravity forms, gravity,gravity form,business, hours, time, field, form
-Requires at least: 3.3
-Tested up to: 5.1.1
-Stable tag: trunk
-Contributors: katzwebdesign,katzwebservices,gravityview
-License: GPL 3 or higher
-Donate link: https://gravityview.co
+=== Gravity Forms Business Hours by GravityKit ===
+Contributors: katzwebdesign, katzwebservices, gravityview
+Tags: gravity forms, business hours, opening hours, hours, field
+Requires at least: 6.5
+Tested up to: 7.1.5
+Requires PHP: 7.4
+Stable tag: 2.2.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 Add a Business Hours field to Gravity Forms.
 
 == Description ==
 
-> This plugin requires [Gravity Forms](https://rocketgenius.pxf.io/c/1210629/445235/7938), the best form plugin for WordPress!
+> This plugin requires [Gravity Forms](https://rocketgenius.pxf.io/c/1210629/445235/7938) 2.5 or newer.
 
 Add a Business Hours field to your Gravity Forms form.
 
@@ -20,25 +21,40 @@ __This plugin supports:__
 * Setting closing times after midnight
 * Multiple open times per day
 * Displaying when a business is currently open
+* Showing the hours in notifications, confirmations and entry exports
 * Fully localized - works great in languages other than English
 * Edit existing values when editing an entry
-* Works with [GravityView](https://gravityview.co) and the [Gravity Forms Directory](https://wordpress.org/plugins/gravity-forms-addons/) plugins
+* Works with [GravityView](https://www.gravitykit.com/products/gravityview/)
 
-#### Note: this plugin is actively updated, but customer support is only available to [GravityView](https://gravityview.co) license holders.
+Need help? Post in the [support forum](https://wordpress.org/support/plugin/gravity-forms-business-hours/).
 
-### Available Filters
+= Notifications and confirmations =
+
+Use the field's merge tag (for example `{Business Hours:3}`) or `{all_fields}`. HTML emails show a list of the hours; plain-text emails show one day per line, such as "Mon: 9:00 am - 5:00 pm". Days with no hours are listed as "Closed".
+
+= Available Filters =
 
 These filters are available for code writers to modify the output:
 
-* `gravityforms_business_hours_output_template` - Change template for open days. Modify the output of the open days. Data inside {{brackets}} will be replaced with the appropriate values.
-* `gravityforms_business_hours_output_closed_template` - Closed days template.  Data inside {{brackets}} will be replaced with the appropriate values.
+* `gravityforms_business_hours_output_template` - Change template for open days. Data inside {{brackets}} will be replaced with the appropriate values.
+* `gravityforms_business_hours_output_closed_template` - Closed days template. Data inside {{brackets}} will be replaced with the appropriate values.
+* `gravityforms_business_hours_show_closed_days` - Return `false` to leave days with no hours out of entries, merge tags, exports and GravityView, instead of listing them as "Closed". Receives the field as a second argument. (default: `true`)
+* `gravityforms_business_hours_first_time` - Earliest time offered in the time dropdowns, in `H:i` format (default: `00:00`)
+* `gravityforms_business_hours_last_time` - Latest same-day time offered in the time dropdowns, in `H:i` format (default: `23:59`)
+* `gravityforms_business_hours_next_day_times` - Return `false` to hide the after-midnight closing times (default: `true`)
 * `gravityforms_business_hours_open_label` - "Open Now" label
 * `gravityforms_business_hours_default_start_time` - Default start time in `H:i` format (default: `09:00`)
-* `gravityforms_business_hours_default_end_time` - Default end time in `H:i` format (default: `18:00`)
-* `gravityforms_business_hours_time_format` - Modify the time format for the displayed value (default: `g:i a`)
-* `gravityforms_business_hours_interval` - Time interval for the time dropdown options (default: `30`)
-* `gravityforms_business_hours_day_format` - Modify the date format for how the days appear, in [PHP Date formatting](http://codex.wordpress.org/Formatting_Date_and_Time).
+* `gravityforms_business_hours_default_end_time` - Default end time in `H:i` format (default: `17:00`)
+* `gravityforms_business_hours_time_format` - Modify the time format for the displayed value (default: the site's time format)
+* `gravityforms_business_hours_interval` - Time interval for the time dropdown options, in minutes (default: `30`)
+* `gravityforms_business_hours_day_format` - Modify the date format for how the days appear, in [PHP date formatting](https://wordpress.org/documentation/article/customize-date-and-time-format/) (default: `D`)
 * `gravityforms_business_hours_days` - Array of day values used to display dropdowns and Hours output __Only modify the day values. Don't change the keys!__
+
+For example, to offer only times between 8 am and 6 pm and hide closed days:
+
+`add_filter( 'gravityforms_business_hours_first_time', function() { return '08:00'; } );
+add_filter( 'gravityforms_business_hours_last_time', function() { return '18:00'; } );
+add_filter( 'gravityforms_business_hours_show_closed_days', '__return_false' );`
 
 == Installation ==
 
@@ -53,6 +69,36 @@ These filters are available for code writers to modify the output:
 3. The Business Hours button in the Form Editor
 
 == Changelog ==
+
+= 2.2.0 on December 3, 2026 =
+
+This release shows business hours in notifications, confirmations and exports, fixes display issues, and includes a security fix.
+
+**Note: Gravity Forms Business Hours now requires WordPress 6.5, PHP 7.4 and Gravity Forms 2.5 or newer.**
+
+#### ✨ Improved
+* Labels for screen readers on the day and time dropdowns and on the remove link next to each day.
+
+#### 🔒 Security
+* Improved security when business hours are saved and displayed.
+
+#### 🐛 Fixed
+* The field's merge tag in notifications and confirmations showed code instead of the list of hours.
+* Entry exports showed the hours as code instead of days and times.
+* Emails could include "Open Now", which was only true when the email was sent.
+* An empty Business Hours field saved the text "null", which appeared in exports.
+* Day names in the day dropdown could show the previous day, such as "Sun" for Monday, when another plugin changed PHP's timezone.
+* With Gravity Forms' form theme, the remove icons showed as empty boxes and time labels such as "10:00 am" were cut off.
+* "Open Now" did not appear when another plugin changed PHP's timezone, or after midnight for hours that close the next morning.
+* The entry screen, emails and GravityView listed days with hours before closed days, so Saturday could appear above Tuesday.
+* A JavaScript error appeared on pages that show saved business hours, such as the confirmation after submitting the form.
+
+#### 💻 Developer Updates
+* Added the `gravityforms_business_hours_show_closed_days` filter; return `false` to leave days with no hours out of entries, notifications, exports and GravityView.
+* Added the `gravityforms_business_hours_first_time` and `gravityforms_business_hours_last_time` filters to limit the time dropdowns to a range, in `H:i` format.
+* Added the `gravityforms_business_hours_next_day_times` filter; return `false` to hide closing times after midnight.
+* `gf_business_hours_is_open_now()` takes an optional `$now` argument (a `DateTimeInterface`) to check a moment other than now.
+* Values from the `gravityforms_business_hours_days` and `gravityforms_business_hours_time_format` filters are shown as plain text, so HTML in them appears as typed.
 
 = 2.1.3 on April 23, 2019 =
 

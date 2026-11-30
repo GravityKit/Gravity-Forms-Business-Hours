@@ -1,15 +1,16 @@
 <?php
 /**
- * Plugin Name: Gravity Forms Business Hours by GravityView
- * Plugin URI:  https://wordpress.org/plugins/gravity-forms-business-hours/
- * Description: Add a Business Hours field to your Gravity Forms form. Brought to you by <a href="https://gravityview.co">GravityView</a>, the best plugin for displaying Gravity Forms entries.
- * Version:     2.1.3
- * Author:      GravityView
- * Author URI:  https://gravityview.co
- * Text Domain: gravity-forms-business-hours
- * License:     GPLv2 or later
- * License URI: http://www.gnu.org/licenses/gpl-2.0.html
- * Domain Path: /languages
+ * Plugin Name:       Gravity Forms Business Hours by GravityKit
+ * Plugin URI:        https://wordpress.org/plugins/gravity-forms-business-hours/
+ * Description:       Add a Business Hours field to your Gravity Forms form.
+ * Version:           2.2.0
+ * Requires at least: 6.5
+ * Requires PHP:      7.4
+ * Author:            GravityKit
+ * Author URI:        https://www.gravitykit.com
+ * Text Domain:       gravity-forms-business-hours
+ * License:           GPLv2 or later
+ * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  */
 
 add_action( 'gform_loaded', 'load_gf_business_hours' );
