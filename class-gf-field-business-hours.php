@@ -63,7 +63,7 @@ class GF_Field_Business_Hours extends GF_Field {
 
 		$form = GFAPI::get_form( $form_id );
 
-		return $this->display_entry_field_value( $value, $this, $entry, $form );
+		return $this->display_entry_field_value( $value );
 	}
 
 	/**
@@ -244,7 +244,7 @@ class GF_Field_Business_Hours extends GF_Field {
 			return '';
 		}
 
-		$value = $this->display_entry_field_value( $value, $this );
+		$value = $this->display_entry_field_value( $value );
 
 		return parent::get_value_entry_list( $value, $entry, $field_id, $columns, $form );
 	}
@@ -252,20 +252,15 @@ class GF_Field_Business_Hours extends GF_Field {
 	/**
 	 * Display the populated field value - not editable
 	 *
-	 * @param  mixed $value  Field value
-	 * @param  array $field  Gravity Forms field array
-	 * @param  array $lead  Gravity Forms entry array
-	 * @param  array $form   Gravity Forms form array
-	 * @return string        HTML output of the field
-	 */
-	private function display_entry_field_value( $value, $field, $lead = array(), $form = array(), $show_open_label = true ) {
-		$days = gf_business_hours_get_days();
+	  * @param  mixed $value           Field value
+	  * @param  bool  $show_open_label Whether to mark a span that is open right now
+	  * @return string                 HTML output of the field, or an empty string when no hours are set
+	  */
+	 private function display_entry_field_value( $value, $show_open_label = true ) {
 
-		$filled_days = array();
+	 	$list = gf_business_hours_get_list_from_value( $value );
 
-		$list = gf_business_hours_get_list_from_value( $value );
-
-		if (!empty($list) && is_array($list)) {
+	 	if ( $list ) {
 
 			/**
 			 * @link https://schema.org/LocalBusiness
@@ -273,9 +268,6 @@ class GF_Field_Business_Hours extends GF_Field {
 			$content = '<div class="business_hours_list_item" itemscope itemtype="https://schema.org/LocalBusiness">';
 
 			foreach ($list as $time_span) {
-
-				// Mark this day as open, so closed days can be processed below.
-				$filled_days[] = $time_span['day'];
 
 				/**
 				 * Generate schema.org markup
@@ -319,48 +311,40 @@ class GF_Field_Business_Hours extends GF_Field {
 
 			}
 
-			// Array of days that are set
-			$filled_days = array_unique( $filled_days );
+			// List the days with no hours as closed
+			foreach ( gf_business_hours_get_closed_days( $list, $this ) as $day_label ) {
 
-			// Find what days aren't entered
-			$empty_days = array_diff( array_keys($days), $filled_days );
+				$output_template = '
+					<div class="business-hours business-hours-closed">
+						<strong>{{day}}</strong> <span>{{closed_label}}</span>
+					</div>';
 
-			if ( ! empty( $empty_days ) && gf_business_hours_show_closed_days( $this ) ) {
+				$replacements = array(
+					'{{day}}' => esc_html( $day_label ),
+					'{{closed_label}}' => esc_html__( 'Closed', 'gravity-forms-business-hours' ),
+				);
 
-				// And set them as closed
-				foreach( $empty_days as $day ) {
+				/**
+				 * Modify the output of the open days. Data inside {{brackets}} will be replaced with the appropriate values.
+				 * @param string $output_template HTML code
+				 * @param  string $day Day of the week value
+				 * @param  array $replacements Default values to replace with
+				 */
+				$output_template = apply_filters( 'gravityforms_business_hours_output_closed_template', $output_template, $day_label, $replacements );
 
-					$output_template = '
-						<div class="business-hours business-hours-closed">
-							<strong>{{day}}</strong> <span>{{closed_label}}</span>
-						</div>';
+				// Replace the keys ({{placeholders}}) with the data values
+				$item_output = str_replace( array_keys( $replacements ), array_values( $replacements), $output_template );
 
-					$replacements = array(
-						'{{day}}' => esc_html( $days[ $day ] ), // Custom value at key of full day name
-						'{{closed_label}}' => esc_html__( 'Closed', 'gravity-forms-business-hours' ),
-					);
-
-					/**
-					 * Modify the output of the open days. Data inside {{brackets}} will be replaced with the appropriate values.
-					 * @param string $output_template HTML code
-					 * @param  string $day Day of the week value
-					 * @param  array $replacements Default values to replace with
-					 */
-					$output_template = apply_filters( 'gravityforms_business_hours_output_closed_template', $output_template, $days[ $day ], $replacements );
-
-					// Replace the keys ({{placeholders}}) with the data values
-					$item_output = str_replace( array_keys( $replacements ), array_values( $replacements), $output_template );
-
-					// Add to output
-					$content .= $item_output;
-
-				}
+				// Add to output
+				$content .= $item_output;
 			}
 
 			$content .= "</div>";
 
 			return $content;
 		}
+
+		return '';
 	}
 
 	/**
@@ -395,7 +379,7 @@ class GF_Field_Business_Hours extends GF_Field {
 		}
 
 		// "Open Now" describes the moment the page is viewed, which is wrong by the time an email is read.
-		$value = $this->display_entry_field_value( $value, $this, array(), array(), 'email' !== $media );
+		$value = $this->display_entry_field_value( $value, 'email' !== $media );
 
 		$value = parent::get_value_entry_detail( $value, $currency, $use_text, $format, $media ); // TODO: Change the autogenerated stub
 
@@ -435,19 +419,9 @@ class GF_Field_Business_Hours extends GF_Field {
 	 */
 	public function get_value_merge_tag( $value, $input_id, $entry, $form, $modifier, $raw_value, $url_encode, $esc_html, $format, $nl2br ) {
 
-		if ( 'text' === $format ) {
-			$text = $this->get_text_value( $raw_value, "\n" );
+		$output = ( 'text' === $format ) ? $this->get_text_value( $raw_value, "\n" ) : $this->display_entry_field_value( $raw_value, false );
 
-			return $url_encode ? urlencode( $text ) : $text;
-		}
-
-		$html = $this->display_entry_field_value( $raw_value, $this, $entry, $form, false );
-
-		if ( ! is_string( $html ) ) {
-			return '';
-		}
-
-		return $url_encode ? urlencode( $html ) : $html;
+		return $url_encode ? urlencode( $output ) : $output;
 	}
 
 	/**

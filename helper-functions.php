@@ -109,7 +109,10 @@ function gf_business_hours_normalize_time( $time, $default ) {
  */
 function gf_business_hours_get_time_label( $time ) {
 
-	if ( ! is_string( $time ) || ! preg_match( '/^(\+?)((?:[01]\d|2[0-3]):[0-5]\d)$/', $time, $matches ) ) {
+	$is_next_day = is_string( $time ) && 0 === strpos( $time, '+' );
+	$clock_time  = gf_business_hours_normalize_time( $is_next_day ? substr( $time, 1 ) : $time, '' );
+
+	if ( '' === $clock_time ) {
 		return '';
 	}
 
@@ -119,9 +122,9 @@ function gf_business_hours_get_time_label( $time ) {
 	 */
 	$value_format = apply_filters( 'gravityforms_business_hours_time_format', get_option( 'time_format' ) );
 
-	$label = DateTime::createFromFormat( '!H:i', $matches[2] )->format( $value_format );
+	$label = DateTime::createFromFormat( '!H:i', $clock_time )->format( $value_format );
 
-	if ( '+' === $matches[1] ) {
+	if ( $is_next_day ) {
 		$label = sprintf( '%s (%s)', $label, __( 'next day', 'gravity-forms-business-hours' ) );
 	}
 
@@ -213,23 +216,36 @@ function gf_business_hours_show_closed_days( $field = null ) {
  */
 function gf_business_hours_get_text_lines( $list, $field = null ) {
 
-	$lines       = array();
-	$filled_days = array();
+	$lines = array();
 
 	foreach ( $list as $time_span ) {
-		$filled_days[] = $time_span['day'];
-		$lines[]       = sprintf( '%s: %s - %s', $time_span['daylabel'], $time_span['fromtimelabel'], $time_span['totimelabel'] );
+		$lines[] = sprintf( '%s: %s - %s', $time_span['daylabel'], $time_span['fromtimelabel'], $time_span['totimelabel'] );
 	}
 
-	if ( gf_business_hours_show_closed_days( $field ) ) {
-		foreach ( gf_business_hours_get_days() as $day => $day_label ) {
-			if ( ! in_array( $day, $filled_days, true ) ) {
-				$lines[] = sprintf( '%s: %s', $day_label, __( 'Closed', 'gravity-forms-business-hours' ) );
-			}
-		}
+	foreach ( gf_business_hours_get_closed_days( $list, $field ) as $day_label ) {
+		$lines[] = sprintf( '%s: %s', $day_label, __( 'Closed', 'gravity-forms-business-hours' ) );
 	}
 
 	return $lines;
+}
+
+/**
+ * Days with no hours in the list, when closed days are shown.
+ *
+ * @since 2.2.0
+ *
+ * @param array         $list  Sanitized time spans.
+ * @param GF_Field|null $field The Business Hours field.
+ *
+ * @return array Day labels keyed by full English day name, in week order. Empty when closed days are hidden.
+ */
+function gf_business_hours_get_closed_days( $list, $field = null ) {
+
+	if ( ! gf_business_hours_show_closed_days( $field ) ) {
+		return array();
+	}
+
+	return array_diff_key( gf_business_hours_get_days(), array_flip( wp_list_pluck( $list, 'day' ) ) );
 }
 
 /**

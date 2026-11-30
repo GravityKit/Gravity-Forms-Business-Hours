@@ -23,15 +23,6 @@
 		business_hours_list: []
 	});
 
-	/**
-	 * Escapes text for use in HTML and attributes.
-	 * @param  {string} text
-	 * @return {string}
-	 */
-	self.escape = function( text ) {
-		return $( '<div>' ).text( String( text ) ).html().replace( /"/g, '&quot;' );
-	};
-
 	self.init = function() {
 
 		self.build_lists();
@@ -202,21 +193,15 @@
 		// Clear it out
 		$container.empty();
 
-		// Build array of content
-		var items = [];
+		// .text() and .attr() escape the labels.
+		$.each( self.business_hours_list, function( i, item ) {
+			var remove_label = GFBusinessHours.remove + ' ' + item.daylabel + ' ' + item.fromtimelabel + ' - ' + item.totimelabel;
 
-		for (var i in self.business_hours_list) {
-			var item = self.business_hours_list[i];
-			var day = self.escape( item.daylabel );
-			var from = self.escape( item.fromtimelabel );
-			var to = self.escape( item.totimelabel );
-			var remove = self.escape( GFBusinessHours.remove + ' ' + item.daylabel + ' ' + item.fromtimelabel + ' - ' + item.totimelabel );
-
-			items.push('<div class="business_hours_list_item"><strong>' + day + '</strong>  <span>' + from + '</span> - <span>' + to + '</span><a href="#" class="business_hours_remove_button" aria-label="' + remove + '"><i class="dashicons dashicons-dismiss" aria-hidden="true"></i></a></div>');
-		}
-
-		// Then append it to the list
-		$container.append( items.join('') );
+			$( '<div class="business_hours_list_item"></div>' )
+				.append( $( '<strong></strong>' ).text( item.daylabel ), '  ', $( '<span></span>' ).text( item.fromtimelabel ), ' - ', $( '<span></span>' ).text( item.totimelabel ) )
+				.append( $( '<a href="#" class="business_hours_remove_button"><i class="dashicons dashicons-dismiss" aria-hidden="true"></i></a>' ).attr( 'aria-label', remove_label ) )
+				.appendTo( $container );
+		} );
 
 	};
 
