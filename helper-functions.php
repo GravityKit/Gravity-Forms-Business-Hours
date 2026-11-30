@@ -4,14 +4,114 @@
  * Generate array of times with key in `H:i` format and after-midnight in `+H:i` format
  *
  * @since 2.0
+ * @since 2.2.0 Same-day times can be limited with the `gravityforms_business_hours_first_time` and
+ *              `gravityforms_business_hours_last_time` filters.
  *
  * @param  boolean $with_after_midnight Include times for next day
  *
- * @return array Array of times, with keys as `H:i`-formatted time, and values as `g:i a` formatted time
+ * @return array Array of times, with keys as `H:i`-formatted time, and values as formatted labels
  */
 function gf_business_hours_get_times( $with_after_midnight = false ) {
 
-	$key_format = 'H:i';
+	$starttime = '00:00';
+	$time      = new DateTime( $starttime );
+
+	/**
+	 * Time interval for the time dropdown options
+	 * @var int
+	 */
+	$interval_minutes = apply_filters( 'gravityforms_business_hours_interval', 30 );
+	$interval_minutes = max( 1, intval( $interval_minutes ) );
+	$interval         = new DateInterval( 'PT' . $interval_minutes . 'M' );
+
+	$all_times = array();
+
+	do {
+		$key               = $time->format( 'H:i' );
+		$all_times[ $key ] = gf_business_hours_get_time_label( $key );
+
+		$time->add( $interval );
+	} while ( $time->format( 'H:i' ) !== $starttime );
+
+	/**
+	 * Earliest time offered in the time dropdowns.
+	 *
+	 * @since 2.2.0
+	 *
+	 * @param string $first_time Time in `H:i` format. Default `00:00`.
+	 */
+	$first_time = gf_business_hours_normalize_time( apply_filters( 'gravityforms_business_hours_first_time', '00:00' ), '00:00' );
+
+	/**
+	 * Latest same-day time offered in the time dropdowns.
+	 *
+	 * @since 2.2.0
+	 *
+	 * @param string $last_time Time in `H:i` format. Default `23:59`.
+	 */
+	$last_time = gf_business_hours_normalize_time( apply_filters( 'gravityforms_business_hours_last_time', '23:59' ), '23:59' );
+
+	$times = array();
+
+	foreach ( $all_times as $key => $label ) {
+		// `H:i` strings sort the same way as the times they name.
+		if ( $key >= $first_time && $key <= $last_time ) {
+			$times[ $key ] = $label;
+		}
+	}
+
+	/**
+	 * Whether closing times can be after midnight (shown as "next day", until 7 am).
+	 *
+	 * @since 2.2.0
+	 *
+	 * @param bool $show_next_day_times Default true.
+	 */
+	$show_next_day_times = apply_filters( 'gravityforms_business_hours_next_day_times', true );
+
+	if ( $with_after_midnight && $show_next_day_times ) {
+
+		foreach ( $all_times as $key => $label ) {
+
+			$times[ '+' . $key ] = gf_business_hours_get_time_label( '+' . $key );
+
+			if ( $key >= '07:00' ) {
+				break;
+			}
+		}
+	}
+
+	return $times;
+}
+
+/**
+ * Returns a time in `H:i` format, or the default when the time is not in that format.
+ *
+ * @since 2.2.0
+ *
+ * @param mixed  $time    Time to check.
+ * @param string $default Value to use when `$time` is not valid.
+ *
+ * @return string
+ */
+function gf_business_hours_normalize_time( $time, $default ) {
+	return ( is_string( $time ) && preg_match( '/^(?:[01]\d|2[0-3]):[0-5]\d$/', $time ) ) ? $time : $default;
+}
+
+/**
+ * Formats a stored time (`H:i`, or `+H:i` for the next day) for display.
+ *
+ * @since 2.2.0
+ *
+ * @param string $time Stored time.
+ *
+ * @return string Plain-text label, or an empty string when `$time` is not a valid stored time.
+ */
+function gf_business_hours_get_time_label( $time ) {
+
+	if ( ! is_string( $time ) || ! preg_match( '/^(\+?)((?:[01]\d|2[0-3]):[0-5]\d)$/', $time, $matches ) ) {
+		return '';
+	}
 
 	/**
 	 * Modify the time format for the displayed value
@@ -19,55 +119,117 @@ function gf_business_hours_get_times( $with_after_midnight = false ) {
 	 */
 	$value_format = apply_filters( 'gravityforms_business_hours_time_format', get_option( 'time_format' ) );
 
-	$starttime = '00:00';
-	$time = new DateTime( $starttime );
+	$label = DateTime::createFromFormat( '!H:i', $matches[2] )->format( $value_format );
 
-	/**
-	 * Time interval for the time dropdown options
-	 * @var int
-	 */
-	$interval_minutes = apply_filters( 'gravityforms_business_hours_interval', 30 );
-	$interval_minutes = intval( $interval_minutes );
-	$interval = new DateInterval('PT'.$interval_minutes.'M');
-
-	$temptime = '';
-
-	$times = array();
-
-	do {
-
-		$key = $time->format( $key_format );
-
-		// 12:30 am
-		$value = $time->format( $value_format );
-
-		$times[ $key ] = $value;
-
-		// Increase by 30 minute intervals
-		$time->add($interval);
-
-		$temptime = $time->format( $key_format );
-
-	} while( $temptime !== $starttime );
-
-	// Build additional times for the next day closing times
-	if( $with_after_midnight ) {
-
-		$next_day = __('next day', 'gravity-forms-business-hours');
-
-		foreach( $times as $key => $time ) {
-
-			$times[ '+'.$key ] = sprintf( '%s (%s)', $time, $next_day );
-
-			// Only show "Next day" times until 7am
-			if( $key === '07:00' ) {
-				break;
-			}
-		}
-
+	if ( '+' === $matches[1] ) {
+		$label = sprintf( '%s (%s)', $label, __( 'next day', 'gravity-forms-business-hours' ) );
 	}
 
-	return $times;
+	return $label;
+}
+
+/**
+ * Keeps only well-formed time spans and rebuilds their labels.
+ *
+ * Submitted values carry their own labels; they are replaced here so that only the plugin's own
+ * text is ever displayed.
+ *
+ * @since 2.2.0
+ *
+ * @param mixed $list Decoded field value.
+ *
+ * @return array List of time spans with `day`, `daylabel`, `fromtime`, `fromtimelabel`, `totime` and `totimelabel`.
+ */
+function gf_business_hours_sanitize_list( $list ) {
+
+	if ( ! is_array( $list ) ) {
+		return array();
+	}
+
+	$days  = gf_business_hours_get_days();
+	$clean = array();
+
+	foreach ( $list as $time_span ) {
+
+		if ( ! is_array( $time_span ) || ! isset( $time_span['day'], $time_span['fromtime'], $time_span['totime'] ) ) {
+			continue;
+		}
+
+		$day = $time_span['day'];
+
+		$is_known_day = is_string( $day ) && isset( $days[ $day ] );
+
+		$from_label = gf_business_hours_get_time_label( $time_span['fromtime'] );
+		$to_label   = gf_business_hours_get_time_label( $time_span['totime'] );
+
+		if ( ! $is_known_day || '' === $from_label || '' === $to_label ) {
+			continue;
+		}
+
+		$clean[] = array(
+			'day'           => $day,
+			'daylabel'      => $days[ $day ],
+			'fromtime'      => $time_span['fromtime'],
+			'fromtimelabel' => $from_label,
+			'totime'        => $time_span['totime'],
+			'totimelabel'   => $to_label,
+		);
+	}
+
+	return $clean;
+}
+
+/**
+ * Whether days with no hours are listed as "Closed".
+ *
+ * @since 2.2.0
+ *
+ * @param GF_Field|null $field The Business Hours field.
+ *
+ * @return bool
+ */
+function gf_business_hours_show_closed_days( $field = null ) {
+
+	/**
+	 * Whether days with no hours are listed as "Closed" in entries, merge tags, exports and GravityView.
+	 *
+	 * @since 2.2.0
+	 *
+	 * @param bool          $show_closed_days Default true.
+	 * @param GF_Field|null $field            The Business Hours field.
+	 */
+	return (bool) apply_filters( 'gravityforms_business_hours_show_closed_days', true, $field );
+}
+
+/**
+ * Plain-text lines for a list of time spans, such as "Mon: 9:00 am - 5:00 pm".
+ *
+ * @since 2.2.0
+ *
+ * @param array         $list  Sanitized, sorted time spans.
+ * @param GF_Field|null $field The Business Hours field.
+ *
+ * @return string[]
+ */
+function gf_business_hours_get_text_lines( $list, $field = null ) {
+
+	$lines       = array();
+	$filled_days = array();
+
+	foreach ( $list as $time_span ) {
+		$filled_days[] = $time_span['day'];
+		$lines[]       = sprintf( '%s: %s - %s', $time_span['daylabel'], $time_span['fromtimelabel'], $time_span['totimelabel'] );
+	}
+
+	if ( gf_business_hours_show_closed_days( $field ) ) {
+		foreach ( gf_business_hours_get_days() as $day => $day_label ) {
+			if ( ! in_array( $day, $filled_days, true ) ) {
+				$lines[] = sprintf( '%s: %s', $day_label, __( 'Closed', 'gravity-forms-business-hours' ) );
+			}
+		}
+	}
+
+	return $lines;
 }
 
 /**
@@ -218,7 +380,7 @@ function gf_business_hours_get_times_select( $class = 'item_fromtime', $default 
 	foreach( $output_times as $value => $label ) {
 		$selected = selected( $default, $value, false );
 
-		$output .= '<option value="' . esc_attr( $value ) .'"'.$selected.'>' . $label . '</option>';
+		$output .= '<option value="' . esc_attr( $value ) .'"'.$selected.'>' . esc_html( $label ) . '</option>';
 	}
 
 	$output .= '</select>';
@@ -233,12 +395,20 @@ function gf_business_hours_get_times_select( $class = 'item_fromtime', $default 
  */
 function gf_business_hours_get_list_from_value( $value ) {
 
-	$list = json_decode( html_entity_decode( $value ), true );
+	if ( is_array( $value ) ) {
+		$list = $value;
+	} elseif ( is_string( $value ) ) {
+		$list = json_decode( html_entity_decode( $value ), true );
 
-	// Sometimes it's double-encoded
-	if( is_string( $list ) ) {
-		$list = json_decode( $list, true );
+		// Sometimes it's double-encoded
+		if ( is_string( $list ) ) {
+			$list = json_decode( $list, true );
+		}
+	} else {
+		return NULL;
 	}
+
+	$list = gf_business_hours_sanitize_list( $list );
 
 	if( empty( $list ) ) {
 		return NULL;
