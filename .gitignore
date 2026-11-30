@@ -4,3 +4,6 @@ node_modules/*
 .sass-cache
 *.codekit
 .idea
+node_modules/
+.release/
+*.zip
