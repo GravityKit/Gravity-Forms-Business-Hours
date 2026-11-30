@@ -7,6 +7,9 @@ package.json export-ignore
 readme.md export-ignore
 
 /.circleci export-ignore
+.gkunit.matrix.yml export-ignore
+/.tmp export-ignore
+.wp-env.json export-ignore
 /tests export-ignore
 /vendor export-ignore
 composer.json export-ignore

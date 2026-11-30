@@ -10,3 +10,4 @@ node_modules/
 vendor/
 .gkunit.env
 .phpunit.result.cache
+.tmp/

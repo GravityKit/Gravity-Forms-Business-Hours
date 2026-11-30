@@ -1,12 +1,16 @@
 {
   "name": "gravity-forms-business-hours",
-  "version": "2.1.3",
+  "version": "2.2.0",
   "private": true,
+  "scripts": {
+    "smoke": "bash bin/smoke.sh"
+  },
   "devDependencies": {
     "grunt": "^1.6.1",
     "grunt-contrib-less": "^3.0.0",
     "grunt-contrib-uglify": "^5.2.2",
-    "grunt-wp-readme-to-markdown": "^2.1.0"
+    "grunt-wp-readme-to-markdown": "^2.1.0",
+    "@wordpress/env": "^10.34.0"
   },
   "repository": {
     "type": "git",

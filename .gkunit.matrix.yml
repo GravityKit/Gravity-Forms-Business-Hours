@@ -1,0 +1,10 @@
+# Unit test matrix: the oldest supported PHP and a current one.
+php:
+  - '7.4'
+  - '8.3'
+
+db:
+  - mysql:8.0
+
+# The WordPress test suite still calls PHPUnit 9 APIs that PHPUnit 10 removed.
+phpunit: '9'
