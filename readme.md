@@ -77,7 +77,7 @@ This release shows business hours in notifications, confirmations and exports, f
 **Note: Gravity Forms Business Hours now requires WordPress 6.5, PHP 7.4 and Gravity Forms 2.5 or newer.**
 
 #### ✨ Improved
-* A label for screen readers on the remove link next to each day.
+* Labels for screen readers on the day and time dropdowns and on the remove link next to each day.
 
 #### 🔒 Security
 * Improved security when business hours are saved and displayed.

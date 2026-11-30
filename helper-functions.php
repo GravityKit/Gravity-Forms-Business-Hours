@@ -384,14 +384,17 @@ function gf_business_hours_is_open_now( $time_span ) {
  * @param string $class Class for the select input
  * @param string $default Default value
  * @param boolean $with_after_midnight Include the hours after midnight of the next day?
+ * @param string $label Accessible name for the select, such as "Opens". Since 2.2.0.
  *
  * @return string HTML <select> of time options
  */
-function gf_business_hours_get_times_select( $class = 'item_fromtime', $default = '', $with_after_midnight = false ) {
+function gf_business_hours_get_times_select( $class = 'item_fromtime', $default = '', $with_after_midnight = false, $label = '' ) {
 
 	$output_times = gf_business_hours_get_times( $with_after_midnight );
 
-	$output = '<select class="'.sanitize_html_class( $class ).'">';
+	$aria_label = $label ? ' aria-label="' . esc_attr( $label ) . '"' : '';
+
+	$output = '<select class="' . sanitize_html_class( $class ) . '"' . $aria_label . '>';
 
 	foreach( $output_times as $value => $label ) {
 		$selected = selected( $default, $value, false );

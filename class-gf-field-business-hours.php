@@ -163,8 +163,8 @@ class GF_Field_Business_Hours extends GF_Field {
 		 */
 		$default_end_time = apply_filters( 'gravityforms_business_hours_default_end_time', '17:00' );
 
-		$return .= gf_business_hours_get_times_select('item_fromtime', $default_start_time, false);
-		$return .= gf_business_hours_get_times_select('item_totime', $default_end_time, true);
+		$return .= gf_business_hours_get_times_select( 'item_fromtime', $default_start_time, false, __( 'Opens', 'gravity-forms-business-hours' ) );
+		$return .= gf_business_hours_get_times_select( 'item_totime', $default_end_time, true, __( 'Closes', 'gravity-forms-business-hours' ) );
 
 		$return .= '<a href="#" class="button gform_button business_hours_add_button"><i class="dashicons dashicons-plus-alt"></i> ' . __('Add Hours', 'gravity-forms-business-hours') . '</a>
 					   </div>
@@ -180,7 +180,7 @@ class GF_Field_Business_Hours extends GF_Field {
 	 */
 	private function get_day_select() {
 
-		$output = '<select class="item_day">';
+		$output = '<select class="item_day" aria-label="' . esc_attr__( 'Day', 'gravity-forms-business-hours' ) . '">';
 
 		$days = gf_business_hours_get_days();
 

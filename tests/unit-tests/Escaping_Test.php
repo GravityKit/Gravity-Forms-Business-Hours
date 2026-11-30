@@ -20,6 +20,11 @@ class Escaping_Test extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( '<b>', $select );
 	}
 
+	public function test_time_dropdown_has_an_accessible_name() {
+		$this->assertStringContainsString( '<select class="item_fromtime" aria-label="Opens">', gf_business_hours_get_times_select( 'item_fromtime', '09:00', false, 'Opens' ) );
+		$this->assertStringContainsString( '<select class="item_totime">', gf_business_hours_get_times_select( 'item_totime' ) );
+	}
+
 	public function test_submitted_labels_are_replaced_with_the_plugins_own() {
 		$value = wp_json_encode(
 			array(
