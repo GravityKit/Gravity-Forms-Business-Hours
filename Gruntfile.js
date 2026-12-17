@@ -10,6 +10,7 @@ module.exports = function( grunt ) {
 				files: {
 					'assets/css/public.css': 'assets/css/source/public.less',
 					'assets/css/admin.css': 'assets/css/source/admin.less',
+					'assets/css/output.css': 'assets/css/source/output.less',
 				},
 			},
 		},

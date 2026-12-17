@@ -2,7 +2,7 @@
 Contributors: katzwebdesign, katzwebservices, gravityview
 Tags: gravity forms, business hours, opening hours, hours, field
 Requires at least: 6.5
-Tested up to: 7.1.5
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 2.2.0
 License: GPLv2 or later
@@ -77,21 +77,35 @@ This release shows business hours in notifications, confirmations and exports, f
 **Note: Gravity Forms Business Hours now requires WordPress 6.5, PHP 7.4 and Gravity Forms 2.5 or newer.**
 
 #### ✨ Improved
-* Labels for screen readers on the day and time dropdowns and on the remove link next to each day.
+* "Day", "Opens" and "Closes" labels on the dropdowns, and screen reader labels on the remove button next to each day.
+* An outlined "Add Hours" button that stands apart from the form's Submit button.
+* A message in the form, instead of a browser alert, when the same hours are added twice.
 
 #### 🔒 Security
 * Improved security when business hours are saved and displayed.
 
 #### 🐛 Fixed
-* The field's merge tag in notifications and confirmations showed code instead of the list of hours.
-* Entry exports showed the hours as code instead of days and times.
-* Emails could include "Open Now", which was only true when the email was sent.
-* An empty Business Hours field saved the text "null", which appeared in exports.
-* Day names in the day dropdown could show the previous day, such as "Sun" for Monday, when another plugin changed PHP's timezone.
-* With Gravity Forms' form theme, the remove icons showed as empty boxes and time labels such as "10:00 am" were cut off.
-* "Open Now" did not appear when another plugin changed PHP's timezone, or after midnight for hours that close the next morning.
-* The entry screen, emails and GravityView listed days with hours before closed days, so Saturday could appear above Tuesday.
-* A JavaScript error appeared on pages that show saved business hours, such as the confirmation after submitting the form.
+* Issues when filling out the field:
+  - Hours picked in the dropdowns were lost when the form was submitted without clicking "Add Hours";
+  - A closing time earlier than the opening time could be added;
+  - Earlier closing times stayed unavailable after the opening time was changed to an earlier one;
+  - On forms submitted with AJAX, removing a day after a validation error could remove a different day, or placeholder text could replace the field;
+  - The Space key did not press "Add Hours";
+  - Day names in the day dropdown could show the previous day, such as "Sun" for Monday, when another plugin changed PHP's timezone.
+* Issues with the field's layout:
+  - In forms with labels to the left of the fields, the hours and dropdowns wrapped under the field's label instead of staying beside it;
+  - With Gravity Forms' form theme, the remove icons showed as empty boxes and time labels such as "10:00 am" were cut off;
+  - Added hours were larger than the rest of the form, did not line up, and ran together on phones;
+  - When editing an entry in the WordPress admin, the dropdowns filled the full width and the "Add Hours" icon sat outside its button.
+* Issues with saved hours:
+  - The field's merge tag in notifications and confirmations showed code instead of the list of hours;
+  - Entry exports showed the hours as code instead of days and times;
+  - Emails could include "Open Now", which was only true when the email was sent;
+  - "Open Now" did not appear when another plugin changed PHP's timezone, or after midnight for hours that close the next morning;
+  - "Open Now" ran into the closing time in GravityView;
+  - An empty Business Hours field saved the text "null", which appeared in exports;
+  - The entry screen, emails and GravityView listed days with hours before closed days, so Saturday could appear above Tuesday;
+  - A JavaScript error appeared on pages that show saved business hours, such as the confirmation after submitting the form.
 
 #### 💻 Developer Updates
 * Added the `gravityforms_business_hours_show_closed_days` filter; return `false` to leave days with no hours out of entries, notifications, exports and GravityView.

@@ -133,6 +133,41 @@ function gf_business_hours_get_time_label( $time ) {
 }
 
 /**
+ * Finds the stored time for a label, such as `17:00` for "5:00 pm".
+ *
+ * Versions before 2.2.0 saved only the label when the closing time was before the opening time.
+ *
+ * @since 2.2.0
+ *
+ * @param mixed $label Time label saved with the hours.
+ *
+ * @return string Time in `H:i` format, or an empty string when the label is not a time.
+ */
+function gf_business_hours_get_time_from_label( $label ) {
+
+	if ( ! is_string( $label ) || '' === $label ) {
+		return '';
+	}
+
+	/** This filter is documented in gf_business_hours_get_time_label() */
+	$site_format = apply_filters( 'gravityforms_business_hours_time_format', get_option( 'time_format' ) );
+
+	// The site's format may have changed since the hours were saved.
+	foreach ( array( $site_format, 'g:i a', 'g:i A', 'H:i' ) as $format ) {
+
+		$has_format = is_string( $format ) && '' !== $format;
+		$date       = $has_format ? DateTime::createFromFormat( '!' . $format, $label ) : false;
+
+		// Formatting it again rules out times that PHP rolled over, such as 25:00.
+		if ( $date && $date->format( $format ) === $label ) {
+			return $date->format( 'H:i' );
+		}
+	}
+
+	return '';
+}
+
+/**
  * Keeps only well-formed time spans and rebuilds their labels.
  *
  * Submitted values carry their own labels; they are replaced here so that only the plugin's own
@@ -159,7 +194,15 @@ function gf_business_hours_sanitize_list( $list ) {
 
 	foreach ( $list as $time_span ) {
 
-		if ( ! is_array( $time_span ) || ! isset( $time_span['day'], $time_span['fromtime'], $time_span['totime'] ) ) {
+		if ( ! is_array( $time_span ) ) {
+			continue;
+		}
+
+		if ( ! isset( $time_span['totime'] ) && isset( $time_span['totimelabel'] ) ) {
+			$time_span['totime'] = gf_business_hours_get_time_from_label( $time_span['totimelabel'] );
+		}
+
+		if ( ! isset( $time_span['day'], $time_span['fromtime'], $time_span['totime'] ) ) {
 			continue;
 		}
 
@@ -420,17 +463,14 @@ function gf_business_hours_is_open_now( $time_span, $now = null ) {
  * @param string $class Class for the select input
  * @param string $default Default value
  * @param boolean $with_after_midnight Include the hours after midnight of the next day?
- * @param string $label Accessible name for the select, such as "Opens". Since 2.2.0.
  *
  * @return string HTML <select> of time options
  */
-function gf_business_hours_get_times_select( $class = 'item_fromtime', $default = '', $with_after_midnight = false, $label = '' ) {
+function gf_business_hours_get_times_select( $class = 'item_fromtime', $default = '', $with_after_midnight = false ) {
 
 	$output_times = gf_business_hours_get_times( $with_after_midnight );
 
-	$aria_label = $label ? ' aria-label="' . esc_attr( $label ) . '"' : '';
-
-	$output = '<select class="' . sanitize_html_class( $class ) . '"' . $aria_label . '>';
+	$output = '<select class="' . sanitize_html_class( $class ) . '">';
 
 	foreach( $output_times as $value => $label ) {
 		$selected = selected( $default, $value, false );
