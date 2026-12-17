@@ -70,9 +70,9 @@ add_filter( 'gravityforms_business_hours_show_closed_days', '__return_false' );`
 
 ## Changelog ##
 
-### 2.2.0 on December 3, 2026 ###
+### 2.2.0 on December 17, 2026 ###
 
-This release shows business hours in notifications, confirmations and exports, fixes display issues, and includes a security fix.
+This release labels the field's controls, saves hours that were lost on submit, fixes layout and display issues, and includes a security fix.
 
 **Note: Gravity Forms Business Hours now requires WordPress 6.5, PHP 7.4 and Gravity Forms 2.5 or newer.**
 
