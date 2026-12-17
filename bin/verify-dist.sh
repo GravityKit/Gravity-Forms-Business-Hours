@@ -14,6 +14,7 @@ required=(
 	helper-functions.php
 	readme.txt
 	assets/css/admin.css
+	assets/css/output.css
 	assets/css/public.css
 	assets/js/public.js
 	assets/js/public.min.js
