@@ -63,7 +63,7 @@ class GF_Field_Business_Hours extends GF_Field {
 
 		$form = GFAPI::get_form( $form_id );
 
-		return $this->display_entry_field_value( $value, $this, $entry, $form );
+		return $this->display_entry_field_value( $value );
 	}
 
 	/**
@@ -92,6 +92,30 @@ class GF_Field_Business_Hours extends GF_Field {
 	}
 
 	/**
+	 * Icon for the field's button in the form editor.
+	 *
+	 * @since 2.2.0
+	 *
+	 * @return string
+	 */
+	public function get_form_editor_field_icon() {
+		return 'gform-icon--time';
+	}
+
+	/**
+	 * Groups the dropdowns for screen readers, with the field label as the group's name.
+	 *
+	 * @since 2.2.0
+	 *
+	 * @param array $form The form.
+	 *
+	 * @return string
+	 */
+	public function get_field_container_tag( $form ) {
+		return GFCommon::is_legacy_markup_enabled( $form ) ? parent::get_field_container_tag( $form ) : 'fieldset';
+	}
+
+	/**
 	 * Generate the field input HTML
 	 *
 	 * @param array $form
@@ -102,12 +126,9 @@ class GF_Field_Business_Hours extends GF_Field {
 	 */
 	function get_field_input( $form, $value = '', $entry = null ) {
 
-		$is_form_editor = $this->is_form_editor();
-		$is_ajax  = ( defined( 'DOING_AJAX' ) && DOING_AJAX );
-
 		// In the editor, just show the placeholder
-		if ( $is_form_editor || $is_ajax ) {
-			return "<div class='gf-html-container gf-business-hours-container'><span class='gf_blockheader'><i class='dashicons dashicons-clock'></i> " . __('Business Hours', 'gravity-forms-business-hours') . '</span><span>' . __('This is a content placeholder. Preview this form to view the Business Hours field.', 'gravity-forms-business-hours') . "</span></div>";
+		if ( $this->is_form_editor() ) {
+			return "<div class='gf-html-container gf-business-hours-container'><span class='gf_blockheader'><i class='gform-icon gform-icon--time' aria-hidden='true'></i> " . __('Business Hours', 'gravity-forms-business-hours') . '</span><span>' . __('This is a content placeholder. Preview this form to view the Business Hours field.', 'gravity-forms-business-hours') . "</span></div>";
 		}
 
 		$return = '';
@@ -122,22 +143,23 @@ class GF_Field_Business_Hours extends GF_Field {
 			foreach ($list as $list_value) {
 				$list_string .= '<div class="business_hours_list_item">';
 
-				$list_string .= '<strong>' . $list_value['daylabel'] . '</strong>';
-				$list_string .= '<span>' . $list_value['fromtimelabel'] . '</span>';
+				$list_string .= '<strong>' . esc_html( $list_value['daylabel'] ) . '</strong>';
+				$list_string .= '<span>' . esc_html( $list_value['fromtimelabel'] ) . '</span>';
 				$list_string .= ' - ';
-				$list_string .= '<span>' . $list_value['totimelabel'] . '</span>';
-				$list_string .= '<a href="#" class="business_hours_remove_button"><i class="dashicons dashicons-dismiss"></i></a>';
+				$list_string .= '<span>' . esc_html( $list_value['totimelabel'] ) . '</span>';
+				$remove_label = sprintf( '%s %s %s - %s', __( 'Remove', 'gravity-forms-business-hours' ), $list_value['daylabel'], $list_value['fromtimelabel'], $list_value['totimelabel'] );
+				$list_string .= '<button type="button" class="business_hours_remove_button gform-theme-no-framework" aria-label="' . esc_attr( $remove_label ) . '"><i class="dashicons dashicons-dismiss" aria-hidden="true"></i></button>';
 				$list_string .= '</div>';
 			}
 		}
 
 		$return .= '
-				<div rel="business_hours_' . $this->id . '" class="business_hours field_setting business_hours_item" >
-					<input type="hidden" name="input_' . $this->id . '" value=\'' . json_encode( $list ) . '\' />
+				<div rel="business_hours_' . absint( $this->id ) . '" class="business_hours field_setting business_hours_item ginput_container ginput_container_business_hours">
+					<input type="hidden" name="input_' . absint( $this->id ) . '" value="' . esc_attr( wp_json_encode( $list ) ) . '" />
 						<div class="business_hours_list">' . $list_string . '</div>
 					   <div class="business_hours_add_form">
 							';
-		$return .= $this->get_day_select();
+		$return .= $this->get_control_html( __( 'Day', 'gravity-forms-business-hours' ), $this->get_day_select( $this->get_first_input_id( $form ) ) );
 
 		/**
 		 * Change the default start time.
@@ -151,11 +173,12 @@ class GF_Field_Business_Hours extends GF_Field {
 		 */
 		$default_end_time = apply_filters( 'gravityforms_business_hours_default_end_time', '17:00' );
 
-		$return .= gf_business_hours_get_times_select('item_fromtime', $default_start_time, false);
-		$return .= gf_business_hours_get_times_select('item_totime', $default_end_time, true);
+		$return .= $this->get_control_html( __( 'Opens', 'gravity-forms-business-hours' ), gf_business_hours_get_times_select( 'item_fromtime', $default_start_time ) );
+		$return .= $this->get_control_html( __( 'Closes', 'gravity-forms-business-hours' ), gf_business_hours_get_times_select( 'item_totime', $default_end_time, true ) );
 
-		$return .= '<a href="#" class="button gform_button business_hours_add_button"><i class="dashicons dashicons-plus-alt"></i> ' . __('Add Hours', 'gravity-forms-business-hours') . '</a>
+		$return .= '<button type="button" class="button gform-theme-button gform-theme-button--secondary business_hours_add_button"><span aria-hidden="true">+</span> ' . esc_html__( 'Add Hours', 'gravity-forms-business-hours' ) . '</button>
 					   </div>
+					   <div class="business_hours_message" role="status"></div>
 				</div>
 			';
 
@@ -163,12 +186,35 @@ class GF_Field_Business_Hours extends GF_Field {
 	}
 
 	/**
+	 * Wraps a dropdown in its visible label.
+	 *
+	 * @since 2.2.0
+	 *
+	 * @param string $label  Plain-text label.
+	 * @param string $select Dropdown HTML.
+	 *
+	 * @return string
+	 */
+	private function get_control_html( $label, $select ) {
+		return '<label class="business_hours_control"><span class="business_hours_control_label">' . esc_html( $label ) . '</span>' . $select . '</label>';
+	}
+
+	/**
 	 * Build a select field with the full name of the day as the value and abreviation as the label
+	 *
+	 * Starts on an empty choice, so a selected day is always one the visitor picked.
+	 *
+	 * @since 2.2.0 Added `$id`.
+	 *
+	 * @param string $id HTML ID for the select.
+	 *
 	 * @return string HTML <select> field
 	 */
-	private function get_day_select() {
+	private function get_day_select( $id ) {
 
-		$output = '<select class="item_day">';
+		$output = '<select class="item_day" id="' . esc_attr( $id ) . '" ' . $this->get_aria_describedby() . '>';
+
+		$output .= '<option value="">' . esc_html__( 'Choose a day', 'gravity-forms-business-hours' ) . '</option>';
 
 		$days = gf_business_hours_get_days();
 
@@ -192,14 +238,10 @@ class GF_Field_Business_Hours extends GF_Field {
 	 */
 	public function get_value_save_entry( $value, $form, $input_name, $lead_id, $lead ) {
 
-		$is_already_json = json_decode( $value );
+		$list = gf_business_hours_get_list_from_value( $value );
 
-		// Don't double-encode
-		if( is_null( $is_already_json ) ) {
-			return json_encode( $value );
-		}
-
-		return $value;
+		// Only well-formed hours are stored, with labels the plugin built itself.
+		return empty( $list ) ? '' : wp_json_encode( $list );
 	}
 
 	/**
@@ -211,11 +253,11 @@ class GF_Field_Business_Hours extends GF_Field {
 	 */
 	public function validate( $value, $form ) {
 
-		$json_value = json_decode( $value );
+		$list = gf_business_hours_get_list_from_value( $value );
 
-		if( $this->isRequired && ( empty( $value ) || $value === 'null' || is_null( $json_value ) ) ) {
+		if ( $this->isRequired && empty( $list ) ) {
 			$this->failed_validation = true;
-			$this->validation_message = __('This field is required.', 'gravity-forms-business-hours');
+			$this->validation_message = __( 'This field is required. Choose a day and its hours, then click Add Hours.', 'gravity-forms-business-hours' );
 		}
 	}
 
@@ -236,7 +278,7 @@ class GF_Field_Business_Hours extends GF_Field {
 			return '';
 		}
 
-		$value = $this->display_entry_field_value( $value, $this );
+		$value = $this->display_entry_field_value( $value );
 
 		return parent::get_value_entry_list( $value, $entry, $field_id, $columns, $form );
 	}
@@ -244,36 +286,38 @@ class GF_Field_Business_Hours extends GF_Field {
 	/**
 	 * Display the populated field value - not editable
 	 *
-	 * @param  mixed $value  Field value
-	 * @param  array $field  Gravity Forms field array
-	 * @param  array $lead  Gravity Forms entry array
-	 * @param  array $form   Gravity Forms form array
-	 * @return string        HTML output of the field
-	 */
-	private function display_entry_field_value($value, $field, $lead = array(), $form = array() ) {
-		$days = gf_business_hours_get_days();
+	  * @param  mixed $value           Field value
+	  * @param  bool  $show_open_label Whether to mark a span that is open right now
+	  * @return string                 HTML output of the field, or an empty string when no hours are set
+	  */
+	 private function display_entry_field_value( $value, $show_open_label = true ) {
 
-		$filled_days = array();
+	 	$list = gf_business_hours_get_list_from_value( $value );
 
-		$list = gf_business_hours_get_list_from_value( $value );
-
-		if (!empty($list) && is_array($list)) {
+	 	if ( $list ) {
 
 			/**
 			 * @link https://schema.org/LocalBusiness
 			 */
 			$content = '<div class="business_hours_list_item" itemscope itemtype="https://schema.org/LocalBusiness">';
 
-			foreach ($list as $time_span) {
+			// HTML for each day, keyed by full English day name, so the output follows the week.
+			$items = array();
 
-				// Mark this day as open, so closed days can be processed below.
-				$filled_days[] = $time_span['day'];
+			foreach ($list as $time_span) {
 
 				/**
 				 * Generate schema.org markup
 				 * @link https://schema.org/openingHours
 				 */
 				$datetime = sprintf( '%s %s-%s', substr($time_span['day'], 0, 2), $time_span['fromtime'], str_replace('+', '', $time_span['totime'] ) );
+
+				$open_label = $show_open_label ? $this->get_open_label( $time_span ) : '';
+
+				if ( '' !== $open_label ) {
+					// GravityView and the entry screens show hours without the form's own styles.
+					wp_enqueue_style( 'business_hours_output_style', plugins_url( 'assets/css/output.css', __FILE__ ), array(), GFBusinessHours::VERSION );
+				}
 
 				$output_template = '
 					<div class="business-hours business-hours-open">
@@ -285,14 +329,14 @@ class GF_Field_Business_Hours extends GF_Field {
 					</div>';
 
 				$replacements = array(
-					'{{datetime}}' => $datetime,
-					'{{day}}' => $time_span['day'],
-					'{{daylabel}}' => (isset( $days[$time_span['day']] ) ? $days[$time_span['day']] : $time_span['day'] ),
-					'{{fromtime}}' => $time_span['fromtime'],
-					'{{fromtimelabel}}' => ( isset( $time_span['fromtimelabel'] ) ? $time_span['fromtimelabel'] : $time_span['fromtime'] ),
-					'{{totime}}' => $time_span['totime'],
-					'{{totimelabel}}' => ( isset( $time_span['totimelabel'] ) ? $time_span['totimelabel'] : $time_span['totime'] ),
-					'{{open_label}}' => $this->get_open_label( $time_span ),
+					'{{datetime}}' => esc_attr( $datetime ),
+					'{{day}}' => esc_attr( $time_span['day'] ),
+					'{{daylabel}}' => esc_html( $time_span['daylabel'] ),
+					'{{fromtime}}' => esc_attr( $time_span['fromtime'] ),
+					'{{fromtimelabel}}' => esc_html( $time_span['fromtimelabel'] ),
+					'{{totime}}' => esc_attr( $time_span['totime'] ),
+					'{{totimelabel}}' => esc_html( $time_span['totimelabel'] ),
+					'{{open_label}}' => $open_label,
 				);
 
 				/**
@@ -306,53 +350,49 @@ class GF_Field_Business_Hours extends GF_Field {
 				// Replace the keys ({{placeholders}}) with the data values
 				$item_output = str_replace( array_keys( $replacements ), array_values( $replacements), $output_template );
 
-				// Add to output
-				$content .= $item_output;
-
+				$items[ $time_span['day'] ][] = $item_output;
 			}
 
-			// Array of days that are set
-			$filled_days = array_unique( $filled_days );
+			// List the days with no hours as closed
+			foreach ( gf_business_hours_get_closed_days( $list, $this ) as $closed_day => $day_label ) {
 
-			// Find what days aren't entered
-			$empty_days = array_diff( array_keys($days), $filled_days );
+				$output_template = '
+					<div class="business-hours business-hours-closed">
+						<strong>{{day}}</strong> <span>{{closed_label}}</span>
+					</div>';
 
-			if( !empty( $empty_days ) ) {
+				$replacements = array(
+					'{{day}}' => esc_html( $day_label ),
+					'{{closed_label}}' => esc_html__( 'Closed', 'gravity-forms-business-hours' ),
+				);
 
-				// And set them as closed
-				foreach( $empty_days as $day ) {
+				/**
+				 * Modify the output of the open days. Data inside {{brackets}} will be replaced with the appropriate values.
+				 * @param string $output_template HTML code
+				 * @param  string $day Day of the week value
+				 * @param  array $replacements Default values to replace with
+				 */
+				$output_template = apply_filters( 'gravityforms_business_hours_output_closed_template', $output_template, $day_label, $replacements );
 
-					$output_template = '
-						<div class="business-hours business-hours-closed">
-							<strong>{{day}}</strong> <span>{{closed_label}}</span>
-						</div>';
+				// Replace the keys ({{placeholders}}) with the data values
+				$item_output = str_replace( array_keys( $replacements ), array_values( $replacements), $output_template );
 
-					$replacements = array(
-						'{{day}}' => $days[ $day ], // Custom value at key of full day name
-						'{{closed_label}}' => __('Closed', 'gravity-forms-business-hours'),
-					);
+				$items[ $closed_day ][] = $item_output;
+			}
 
-					/**
-					 * Modify the output of the open days. Data inside {{brackets}} will be replaced with the appropriate values.
-					 * @param string $output_template HTML code
-					 * @param  string $day Day of the week value
-					 * @param  array $replacements Default values to replace with
-					 */
-					$output_template = apply_filters( 'gravityforms_business_hours_output_closed_template', $output_template, $days[ $day ], $replacements );
+			// Week order first, then hours saved for a day the gravityforms_business_hours_days filter removed.
+			$week_order = array_fill_keys( array( 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday' ), array() );
 
-					// Replace the keys ({{placeholders}}) with the data values
-					$item_output = str_replace( array_keys( $replacements ), array_values( $replacements), $output_template );
-
-					// Add to output
-					$content .= $item_output;
-
-				}
+			foreach ( array_merge( $week_order, $items ) as $day_items ) {
+				$content .= implode( '', $day_items );
 			}
 
 			$content .= "</div>";
 
 			return $content;
 		}
+
+		return '';
 	}
 
 	/**
@@ -382,7 +422,12 @@ class GF_Field_Business_Hours extends GF_Field {
 
 	function get_value_entry_detail( $value, $currency = '', $use_text = false, $format = 'html', $media = 'screen' ) {
 
-		$value = $this->display_entry_field_value( $value, $this );
+		if ( 'text' === $format ) {
+			return $this->get_text_value( $value, "\n" );
+		}
+
+		// "Open Now" describes the moment the page is viewed, which is wrong by the time an email is read.
+		$value = $this->display_entry_field_value( $value, 'email' !== $media );
 
 		$value = parent::get_value_entry_detail( $value, $currency, $use_text, $format, $media ); // TODO: Change the autogenerated stub
 
@@ -390,6 +435,61 @@ class GF_Field_Business_Hours extends GF_Field {
 		$value = str_replace( array( '<br />', '<br>' ), '', $value );
 
 		return $value;
+	}
+
+	/**
+	 * Hours as plain text, one day per line or joined by `$separator`.
+	 *
+	 * @since 2.2.0
+	 *
+	 * @param mixed  $value     Field value.
+	 * @param string $separator Separator between days.
+	 *
+	 * @return string Empty string when no hours are set.
+	 */
+	public function get_text_value( $value, $separator ) {
+
+		$list = gf_business_hours_get_list_from_value( $value );
+
+		if ( empty( $list ) ) {
+			return '';
+		}
+
+		return implode( $separator, gf_business_hours_get_text_lines( $list, $this ) );
+	}
+
+	/**
+	 * Output for the field's merge tag, used in notifications and confirmations.
+	 *
+	 * @since 2.2.0
+	 *
+	 * @return string
+	 */
+	public function get_value_merge_tag( $value, $input_id, $entry, $form, $modifier, $raw_value, $url_encode, $esc_html, $format, $nl2br ) {
+
+		$output = ( 'text' === $format ) ? $this->get_text_value( $raw_value, "\n" ) : $this->display_entry_field_value( $raw_value, false );
+
+		return $url_encode ? urlencode( $output ) : $output;
+	}
+
+	/**
+	 * Hours in CSV entry exports, as "Mon: 9:00 am - 5:00 pm; Tue: …".
+	 *
+	 * Feed add-ons call this without `$is_csv` and receive the stored JSON, as before.
+	 *
+	 * @since 2.2.0
+	 *
+	 * @return string
+	 */
+	public function get_value_export( $entry, $input_id = '', $use_text = false, $is_csv = false ) {
+
+		$input_id = $input_id ? $input_id : $this->id;
+
+		if ( ! $is_csv ) {
+			return parent::get_value_export( $entry, $input_id, $use_text, $is_csv );
+		}
+
+		return $this->get_text_value( rgar( $entry, $input_id ), '; ' );
 	}
 
 	function allow_html() {

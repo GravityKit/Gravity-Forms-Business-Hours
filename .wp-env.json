@@ -1,0 +1,9 @@
+{
+	"core": null,
+	"phpVersion": "8.3",
+	"plugins": [],
+	"mappings": {
+		"wp-content/plugins/gravity-forms-business-hours": ".",
+		"wp-content/plugins/gravityforms": "./.tmp/gravityforms"
+	}
+}

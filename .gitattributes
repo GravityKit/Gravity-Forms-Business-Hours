@@ -1,0 +1,26 @@
+.gitattributes export-ignore
+.gitignore export-ignore
+Gruntfile.js export-ignore
+.gktools.json export-ignore
+package-lock.json export-ignore
+package.json export-ignore
+readme.md export-ignore
+
+/.circleci export-ignore
+.gkunit.matrix.yml export-ignore
+/.tmp export-ignore
+.wp-env.json export-ignore
+/tests export-ignore
+/vendor export-ignore
+composer.json export-ignore
+composer.lock export-ignore
+phpunit.xml.dist export-ignore
+.gkunit.env.sample export-ignore
+/.github export-ignore
+/bin export-ignore
+/.idea export-ignore
+/assets/css/source export-ignore
+/.wordpress-org export-ignore
+translations.pot export-ignore
+/node_modules export-ignore
+

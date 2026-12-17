@@ -2,12 +2,17 @@
 
 class GFBusinessHours extends GFAddOn {
 
-	protected $_version = "2.1";
-	protected $_min_gravityforms_version = "2.0";
+	/**
+	 * @since 2.2.0
+	 */
+	const VERSION = '2.2.0';
+
+	protected $_version = self::VERSION;
+	protected $_min_gravityforms_version = "2.5";
 	protected $_slug = 'gravity-forms-business-hours';
 	protected $_path = 'gravity-forms-business-hours/gravity-forms-business-hours.php';
 	protected $_full_path = __FILE__;
-	protected $_title = 'Gravity Forms Business Hours by GravityView';
+	protected $_title = 'Gravity Forms Business Hours by GravityKit';
 	protected $_short_title = 'Business Hours';
 
 	/**
@@ -48,10 +53,15 @@ class GFBusinessHours extends GFAddOn {
 	 */
 	public function localize_scripts() {
 
-		$days = gf_business_hours_get_days();
-
 		$strings = array(
-			'already_exists' => __('This combination already exists', 'gravity-forms-business-hours'),
+			'already_exists'  => __( 'These hours are already in the list.', 'gravity-forms-business-hours' ),
+			'choose_day'      => __( 'Choose a day first.', 'gravity-forms-business-hours' ),
+			'invalid_closing' => __( 'The closing time must be after the opening time.', 'gravity-forms-business-hours' ),
+			/* translators: %s: closing time, such as "6:30 pm". */
+			'closing_changed' => __( 'Closing time changed to %s, because it must be after the opening time.', 'gravity-forms-business-hours' ),
+			/* translators: %s: day and hours, such as "Mon 9:00 am - 5:00 pm". */
+			'will_be_saved'   => __( '%s will be saved too. To leave it out, set the day back to "Choose a day".', 'gravity-forms-business-hours' ),
+			'remove'          => __( 'Remove', 'gravity-forms-business-hours' ),
 		);
 
 		wp_localize_script('business_hours_app', 'GFBusinessHours', $strings);

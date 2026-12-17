@@ -1,0 +1,17 @@
+{
+	"name": "gravitykit/gravity-forms-business-hours",
+	"description": "Add a Business Hours field to Gravity Forms.",
+	"type": "wordpress-plugin",
+	"license": "GPL-2.0-or-later",
+	"require": {
+		"php": ">=7.4"
+	},
+	"require-dev": {
+		"yoast/phpunit-polyfills": "^2.0"
+	},
+	"config": {
+		"platform": {
+			"php": "7.4"
+		}
+	}
+}

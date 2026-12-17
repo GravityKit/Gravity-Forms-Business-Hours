@@ -1,0 +1,38 @@
+name: Update WordPress.org assets
+
+# Pushes `.wordpress-org/` to SVN `assets/` and readme.txt to `trunk/`, so the
+# listing page updates without a release. The sync deletes SVN assets that are
+# not in `.wordpress-org/`, so keep every banner, icon and screenshot there.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.wordpress-org/**'
+      - 'readme.txt'
+      - '.github/workflows/wporg-assets.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  assets:
+    name: Push assets to WordPress.org
+    runs-on: ubuntu-latest
+    environment:
+      name: wordpress-org
+      url: https://wordpress.org/plugins/gravity-forms-business-hours/
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: WordPress.org asset update
+        uses: 10up/action-wordpress-plugin-asset-update@stable
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: gravity-forms-business-hours
+          # Only assets and readme.txt; never the rest of the tree into trunk.
+          IGNORE_OTHER_FILES: true

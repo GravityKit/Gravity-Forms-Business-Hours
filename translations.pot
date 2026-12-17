@@ -1,0 +1,116 @@
+# Copyright (C) 2026 GravityKit
+# This file is distributed under the GPLv2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Gravity Forms Business Hours by GravityKit 2.2.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/gravity-forms-business-hours/\n"
+"Last-Translator: GravityKit <support@gravitykit.com>\n"
+"Language-Team: GravityKit <support@gravitykit.com>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-17T01:28:02+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: gravity-forms-business-hours\n"
+
+#. Plugin Name of the plugin
+#: gravity-forms-business-hours.php
+msgid "Gravity Forms Business Hours by GravityKit"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: gravity-forms-business-hours.php
+msgid "https://wordpress.org/plugins/gravity-forms-business-hours/"
+msgstr ""
+
+#. Description of the plugin
+#: gravity-forms-business-hours.php
+msgid "Add a Business Hours field to your Gravity Forms form."
+msgstr ""
+
+#. Author of the plugin
+#: gravity-forms-business-hours.php
+msgid "GravityKit"
+msgstr ""
+
+#. Author URI of the plugin
+#: gravity-forms-business-hours.php
+msgid "https://www.gravitykit.com"
+msgstr ""
+
+#: class-gf-business-hours.php:57
+msgid "These hours are already in the list."
+msgstr ""
+
+#: class-gf-business-hours.php:58
+msgid "Choose a day first."
+msgstr ""
+
+#: class-gf-business-hours.php:59
+msgid "The closing time must be after the opening time."
+msgstr ""
+
+#. translators: %s: closing time, such as "6:30 pm".
+#: class-gf-business-hours.php:61
+#, php-format
+msgid "Closing time changed to %s, because it must be after the opening time."
+msgstr ""
+
+#. translators: %s: day and hours, such as "Mon 9:00 am - 5:00 pm".
+#: class-gf-business-hours.php:63
+#, php-format
+msgid "%s will be saved too. To leave it out, set the day back to \"Choose a day\"."
+msgstr ""
+
+#: class-gf-business-hours.php:64
+#: class-gf-field-business-hours.php:150
+msgid "Remove"
+msgstr ""
+
+#: class-gf-field-business-hours.php:47
+#: class-gf-field-business-hours.php:91
+#: class-gf-field-business-hours.php:131
+msgid "Business Hours"
+msgstr ""
+
+#: class-gf-field-business-hours.php:131
+msgid "This is a content placeholder. Preview this form to view the Business Hours field."
+msgstr ""
+
+#: class-gf-field-business-hours.php:162
+msgid "Day"
+msgstr ""
+
+#: class-gf-field-business-hours.php:176
+msgid "Opens"
+msgstr ""
+
+#: class-gf-field-business-hours.php:177
+msgid "Closes"
+msgstr ""
+
+#: class-gf-field-business-hours.php:179
+msgid "Add Hours"
+msgstr ""
+
+#: class-gf-field-business-hours.php:217
+msgid "Choose a day"
+msgstr ""
+
+#: class-gf-field-business-hours.php:260
+msgid "This field is required. Choose a day and its hours, then click Add Hours."
+msgstr ""
+
+#: class-gf-field-business-hours.php:366
+#: helper-functions.php:278
+msgid "Closed"
+msgstr ""
+
+#: class-gf-field-business-hours.php:410
+msgid "Open Now"
+msgstr ""
+
+#: helper-functions.php:129
+msgid "next day"
+msgstr ""

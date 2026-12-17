@@ -1,10 +1,13 @@
 *.sublime-project
 *.sublime-workspace
-composer.lock
-vendor/.git
-vendor/*/.git
 node_modules/*
 .sass-cache
 *.codekit
-.tx
 .idea
+node_modules/
+.release/
+*.zip
+vendor/
+.gkunit.env
+.phpunit.result.cache
+.tmp/
